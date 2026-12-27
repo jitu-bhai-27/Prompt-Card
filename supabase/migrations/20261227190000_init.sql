@@ -1,7 +1,6 @@
--- Prompt Cards Supabase Schema, RLS Policies, Allow-List & 30-Day Trash Auto-Purge
--- Run this SQL in your Supabase Dashboard -> SQL Editor.
--- Replace OWNER_EMAIL_1 and OWNER_EMAIL_2 below with your actual allowed email addresses
--- (do NOT commit your real emails to Git).
+-- Prompt Card Supabase Schema, RLS Policies, Allow-List & 30-Day Trash Auto-Purge
+-- Deployed automatically via Supabase GitHub Integration (or paste into SQL Editor).
+-- Add allowed login emails in Table Editor -> allowed_emails (do NOT commit emails to Git).
 
 create extension if not exists pgcrypto;
 create extension if not exists pg_cron;
@@ -15,12 +14,9 @@ create table if not exists public.allowed_emails (
 alter table public.allowed_emails enable row level security;
 
 -- Users cannot list or modify allowed_emails from the browser.
--- Seed placeholders (replace directly inside Supabase SQL Editor):
-insert into public.allowed_emails (email)
-values
-  (lower(trim('OWNER_EMAIL_1'))),
-  (lower(trim('OWNER_EMAIL_2')))
-on conflict (email) do nothing;
+-- Add your allowed email addresses directly in Supabase Dashboard:
+--   Table Editor -> allowed_emails -> Insert row (lowercase email)
+-- (Never commit real email addresses to Git.)
 
 -- Helper function: checks whether the current authenticated JWT email is allow-listed
 create or replace function public.is_allowed_user()

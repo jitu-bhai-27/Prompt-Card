@@ -31,7 +31,7 @@ src/
     utils/              # clipboard & file download helpers
   types/index.ts        # Shared TypeScript interfaces
 supabase/
-  migrations/0001_init.sql       # Tables, RLS policies, allow-list, pg_cron 30-day purge job
+  migrations/20261227190000_init.sql  # Tables, RLS policies, allow-list, pg_cron 30-day purge job
   functions/auth-otp/index.ts    # Single Edge Function for OTP send + verify & rate limits
   config.toml                    # Edge Function JWT setting
 .github/workflows/deploy.yml     # GitHub Pages build & deploy workflow
@@ -57,8 +57,8 @@ supabase/
 
 ### 2. Create Supabase Project & Run SQL
 1. Create a new project in [Supabase](https://supabase.com/).
-2. Open **SQL Editor** → paste the contents of `supabase/migrations/0001_init.sql`.
-3. **Replace `OWNER_EMAIL_1` and `OWNER_EMAIL_2`** directly in the SQL Editor with your real allowed emails (do **not** commit your real emails to Git).
+2. Open **SQL Editor** → paste `supabase/migrations/20261227190000_init.sql` (or push to `main` with Supabase GitHub Integration **Working directory** left empty/`root` to auto-apply it).
+3. Add your real allowed emails in **Table Editor → `allowed_emails` → Insert row** (do **not** commit real emails to Git).
 4. Run the query. Confirm:
    - Tables created: `allowed_emails`, `auth_rate_limits`, `categories`, `cards`, `collections`, `collection_cards`, `library_meta`.
    - RLS is enabled on every table.

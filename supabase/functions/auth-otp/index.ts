@@ -13,7 +13,8 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
 const SUPABASE_ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY') ?? '';
-const ALLOWED_ORIGIN = Deno.env.get('ALLOWED_ORIGIN') ?? '';
+const DEFAULT_ALLOWED_ORIGIN = 'https://jitu-bhai-27.github.io';
+const ALLOWED_ORIGIN = (Deno.env.get('ALLOWED_ORIGIN') ?? '').trim() || DEFAULT_ALLOWED_ORIGIN;
 
 const ATTEMPTS_PER_STAGE = 3;
 const BASE_LOCK_SECONDS = 60;
@@ -30,11 +31,7 @@ interface RateRow {
 function getCorsHeaders(req: Request): HeadersInit {
   const origin = req.headers.get('origin') ?? '';
   const allowOrigin =
-    ALLOWED_ORIGIN && origin
-      ? origin === ALLOWED_ORIGIN
-        ? origin
-        : ALLOWED_ORIGIN
-      : ALLOWED_ORIGIN || origin || 'null';
+    origin === ALLOWED_ORIGIN ? origin : ALLOWED_ORIGIN;
   return {
     'Access-Control-Allow-Origin': allowOrigin,
     'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
