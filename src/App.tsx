@@ -221,22 +221,39 @@ export default function App() {
   }, []);
 
   const expireSessionIfNeeded = useCallback(
-    async (userId: string): Promise<boolean> => {
+    async (userId: string, tokenExpiresAtMs?: number): Promise<boolean> => {
+      const nowMs = Date.now();
+      const tokenExpired =
+        typeof tokenExpiresAtMs === 'number' &&
+        Number.isFinite(tokenExpiresAtMs) &&
+        nowMs >= tokenExpiresAtMs;
+
+      if (tokenExpired) {
+        try {
+          await libraryService.signOut();
+        } catch {
+          // Always clear local token & cache even if offline
+        }
+        await clearLocalSessionAndCache();
+        showToast('Login token expired. Please sign in again.');
+        return true;
+      }
+
       const meta = sessionMetaRef.current ?? loadSessionMeta();
       if (!meta || meta.userId !== userId) {
-        const fresh = createSessionMeta(userId);
+        const fresh = createSessionMeta(userId, nowMs, tokenExpiresAtMs);
         sessionMetaRef.current = fresh;
         saveSessionMeta(fresh);
         return false;
       }
-      if (isSessionMetaExpired(meta, userId)) {
+      if (isSessionMetaExpired(meta, userId, nowMs)) {
         try {
           await libraryService.signOut();
         } catch {
-          // Always clear client session & cache even if offline
+          // Always clear client token & cache even if offline
         }
         await clearLocalSessionAndCache();
-        showToast('Session expired after 24 hours. Please sign in again.');
+        showToast('Login token expired after 24 hours. Please sign in again.');
         return true;
       }
       sessionMetaRef.current = meta;
@@ -257,7 +274,7 @@ export default function App() {
         const current = await libraryService.getSession();
         if (!active) return;
         if (current) {
-          const expired = await expireSessionIfNeeded(current.userId);
+          const expired = await expireSessionIfNeeded(current.userId, current.expiresAt);
           if (!expired && active) setSession(current);
         } else {
           sessionMetaRef.current = null;
@@ -281,13 +298,13 @@ export default function App() {
         const prevMeta = sessionMetaRef.current ?? loadSessionMeta();
         if (prevMeta && prevMeta.userId !== next.userId) {
           await clearSecureLibraryCache();
-          const fresh = createSessionMeta(next.userId);
+          const fresh = createSessionMeta(next.userId, Date.now(), next.expiresAt);
           sessionMetaRef.current = fresh;
           saveSessionMeta(fresh);
           if (active) setSession(next);
           return;
         }
-        const expired = await expireSessionIfNeeded(next.userId);
+        const expired = await expireSessionIfNeeded(next.userId, next.expiresAt);
         if (!expired && active) setSession(next);
       })();
     });
@@ -298,24 +315,15 @@ export default function App() {
     };
   }, [isSupabaseConfigured, clearLocalSessionAndCache, expireSessionIfNeeded]);
 
-  // Enforce 24-hour ceiling proactively & keep session warm on tab resume
+  // Enforce access token expiry (max 24h) proactively & on tab resume
   useEffect(() => {
     if (!session) return;
     const check = () => {
-      void expireSessionIfNeeded(session.userId);
+      void expireSessionIfNeeded(session.userId, session.expiresAt);
     };
     const onVisibility = () => {
       if (document.visibilityState !== 'visible') return;
-      void (async () => {
-        const expired = await expireSessionIfNeeded(session.userId);
-        if (expired) return;
-        try {
-          const refreshed = await libraryService.getSession();
-          if (refreshed) setSession(refreshed);
-        } catch {
-          // Keep current session safely during transient offline periods
-        }
-      })();
+      check();
     };
     const interval = window.setInterval(check, SESSION_CHECK_INTERVAL_MS);
     document.addEventListener('visibilitychange', onVisibility);
@@ -1019,7 +1027,7 @@ export default function App() {
             const s = await libraryService.getSession();
             if (!s) return;
             await clearSecureLibraryCache();
-            const fresh = createSessionMeta(s.userId);
+            const fresh = createSessionMeta(s.userId, Date.now(), s.expiresAt);
             sessionMetaRef.current = fresh;
             saveSessionMeta(fresh);
             setSession(s);

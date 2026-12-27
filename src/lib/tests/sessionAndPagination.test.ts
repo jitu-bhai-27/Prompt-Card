@@ -32,6 +32,16 @@ describe('sessionPolicy (24h cap)', () => {
     assert.equal(isSessionMetaExpired(tampered, 'user-1', start + SESSION_MAX_AGE_MS), true);
     assert.equal(getRemainingSessionMs(tampered, start), SESSION_MAX_AGE_MS);
   });
+
+  it('bounds session expiry by both server JWT exp and the 24-hour maximum', () => {
+    const start = Date.parse('2026-12-27T00:00:00.000Z');
+    const oneHourToken = createSessionMeta('user-1', start, start + 3600_000);
+    assert.equal(oneHourToken.expiresAt, start + 3600_000);
+    assert.equal(isSessionMetaExpired(oneHourToken, 'user-1', start + 3600_000), true);
+
+    const sevenDayToken = createSessionMeta('user-1', start, start + 7 * SESSION_MAX_AGE_MS);
+    assert.equal(sevenDayToken.expiresAt, start + SESSION_MAX_AGE_MS);
+  });
 });
 
 describe('collectAllPages (1,000+ cards)', () => {

@@ -8,13 +8,23 @@ export interface SessionMeta {
 }
 
 /**
- * Creates a fresh 24-hour session window starting at `nowMs`.
+ * Creates a session window bounded by BOTH the server-issued access token expiry
+ * and the strict 24-hour maximum lifetime.
  */
-export function createSessionMeta(userId: string, nowMs = Date.now()): SessionMeta {
+export function createSessionMeta(
+  userId: string,
+  nowMs = Date.now(),
+  tokenExpiresAtMs?: number
+): SessionMeta {
+  const maxExpiry = nowMs + SESSION_MAX_AGE_MS;
+  const expiresAt =
+    typeof tokenExpiresAtMs === 'number' && Number.isFinite(tokenExpiresAtMs)
+      ? Math.min(tokenExpiresAtMs, maxExpiry)
+      : maxExpiry;
   return {
     userId,
     loginAt: nowMs,
-    expiresAt: nowMs + SESSION_MAX_AGE_MS,
+    expiresAt,
   };
 }
 

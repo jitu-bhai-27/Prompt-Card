@@ -104,6 +104,7 @@ export interface AuthSession {
   email: string;
   accessToken: string;
   refreshToken: string;
+  expiresAt?: number;
 }
 
 export interface OtpStepResponse {

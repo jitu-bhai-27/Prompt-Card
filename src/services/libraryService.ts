@@ -70,7 +70,12 @@ interface DbCollectionCardRow {
 }
 
 function mapSession(
-  raw: { user: { id: string; email?: string }; access_token: string; refresh_token: string } | null
+  raw: {
+    user: { id: string; email?: string };
+    access_token: string;
+    refresh_token: string;
+    expires_at?: number;
+  } | null
 ): AuthSession | null {
   if (!raw || !raw.user?.id || !raw.user?.email) return null;
   return {
@@ -78,6 +83,10 @@ function mapSession(
     email: raw.user.email,
     accessToken: raw.access_token,
     refreshToken: raw.refresh_token,
+    expiresAt:
+      typeof raw.expires_at === 'number' && Number.isFinite(raw.expires_at)
+        ? raw.expires_at * 1000
+        : undefined,
   };
 }
 
