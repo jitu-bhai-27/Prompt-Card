@@ -2,8 +2,8 @@ name: Keep Supabase Alive
 
 on:
   schedule:
-    # Runs every Monday and Thursday at 10:15 UTC (safely inside Supabase's 7-day limit)
-    - cron: '15 10 * * 1,4'
+    # Runs daily at 10:15 UTC to keep Supabase Free Tier active
+    - cron: '15 10 * * *'
   workflow_dispatch:
 
 jobs:
