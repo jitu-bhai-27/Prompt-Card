@@ -1,0 +1,3 @@
+# Supabase CLI configuration
+[functions.auth-otp]
+verify_jwt = false

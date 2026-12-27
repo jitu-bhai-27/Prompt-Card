@@ -1,0 +1,273 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Prompt Cards — Empty State</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'light-primary': '#3525CD',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#E2DFFF',
+        'light-on-primary-container': '#1D00A5',
+        'light-secondary': '#58579B',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#EAE8FF',
+        'light-on-secondary-container': '#2A276A',
+        'light-tertiary': '#7E3000',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#FFEDE6',
+        'light-on-tertiary-container': '#571F00',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-success': '#146C2E',
+        'light-on-success': '#FFFFFF',
+        'light-success-container': '#DCFCE7',
+        'light-on-success-container': '#0F5122',
+        'light-warning': '#8A4B00',
+        'light-on-warning': '#FFFFFF',
+        'light-warning-container': '#FEF3C7',
+        'light-on-warning-container': '#6B3A00',
+        'light-info': '#035388',
+        'light-on-info': '#FFFFFF',
+        'light-info-container': '#E0F2FE',
+        'light-on-info-container': '#07426B',
+        'light-background': '#F8F7FC',
+        'light-on-background': '#1B1B24',
+        'light-surface': '#F8F7FC',
+        'light-surface-dim': '#DCD8E5',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F3F1FA',
+        'light-surface-container': '#ECE9F5',
+        'light-surface-container-high': '#E4E1EE',
+        'light-surface-container-highest': '#DCD8E8',
+        'light-on-surface': '#1B1B24',
+        'light-surface-variant': '#E3E0F4',
+        'light-on-surface-variant': '#464555',
+        'light-outline': '#777587',
+        'light-outline-variant': '#C7C4D8',
+        'light-inverse-surface': '#302F39',
+        'light-inverse-on-surface': '#F3EFFC',
+        'light-inverse-primary': '#C3C0FF',
+        'light-scrim': '#000000',
+        'dark-primary': '#C3C0FF',
+        'dark-on-primary': '#1D00A5',
+        'dark-primary-container': '#3323CC',
+        'dark-on-primary-container': '#E2DFFF',
+        'dark-secondary': '#C3C0FF',
+        'dark-on-secondary': '#2A276A',
+        'dark-secondary-container': '#413F82',
+        'dark-on-secondary-container': '#E2DFFF',
+        'dark-tertiary': '#FFB695',
+        'dark-on-tertiary': '#571F00',
+        'dark-tertiary-container': '#7B2F00',
+        'dark-on-tertiary-container': '#FFDBCC',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-success': '#86EFAC',
+        'dark-on-success': '#052E16',
+        'dark-success-container': '#14532D',
+        'dark-on-success-container': '#DCFCE7',
+        'dark-warning': '#FCD34D',
+        'dark-on-warning': '#451A03',
+        'dark-warning-container': '#78350F',
+        'dark-on-warning-container': '#FEF3C7',
+        'dark-info': '#7DD3FC',
+        'dark-on-info': '#082F49',
+        'dark-info-container': '#0C4A6E',
+        'dark-on-info-container': '#E0F2FE',
+        'dark-background': '#13121B',
+        'dark-on-background': '#E4E1EE',
+        'dark-surface': '#13121B',
+        'dark-surface-dim': '#0E0D16',
+        'dark-surface-bright': '#393842',
+        'dark-surface-container-lowest': '#0E0D16',
+        'dark-surface-container-low': '#1B1B24',
+        'dark-surface-container': '#1F1F28',
+        'dark-surface-container-high': '#2A2933',
+        'dark-surface-container-highest': '#35343E',
+        'dark-on-surface': '#E4E1EE',
+        'dark-surface-variant': '#464555',
+        'dark-on-surface-variant': '#C7C4D8',
+        'dark-outline': '#918FA1',
+        'dark-outline-variant': '#464555',
+        'dark-inverse-surface': '#E4E1EE',
+        'dark-inverse-on-surface': '#302F39',
+        'dark-inverse-primary': '#4D44E3',
+        'dark-scrim': '#000000',
+      },
+      borderRadius: {
+        'xs': '4px',
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '32px',
+        '2xl': '48px',
+        'touch-min': '44px',
+      },
+      fontFamily: {
+        'display': ['"Mulish"', 'sans-serif'],
+        'headline': ['"Mulish"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['32px', { lineHeight: '40px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-md-mobile': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'headline-sm': ['16px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '700' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'panel-enter': '200ms',
+        'panel-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'panel-enter': '0ms',
+        'panel-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'panel-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'panel-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Mulish:wght@700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body min-h-[1024px] antialiased" data-stitch-vh="min-h-[1024px]===min-h-screen">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Top Bar -->
+    <header class="sticky top-0 z-30 bg-light-surface-container-lowest border-b border-light-outline-variant px-md lg:px-lg py-sm">
+      <div class="flex flex-wrap items-center justify-between gap-md">
+        <div class="flex items-center gap-sm">
+          <div class="w-9 h-9 rounded bg-light-primary flex items-center justify-center text-light-on-primary">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">style</span>
+          </div>
+          <div>
+            <h1 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-light-on-surface">Prompt Cards</h1>
+            <p data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Local browser library • 0 cards</p>
+          </div>
+        </div>
+
+        <div class="flex-1 max-w-md min-w-[200px]">
+          <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="relative flex items-center">
+            <span class="sr-only">Search cards</span>
+            <span aria-hidden="true" class="material-symbols-outlined text-[20px] text-light-on-surface-variant absolute left-md pointer-events-none">search</span>
+            <input type="search" placeholder="Search labels, prompts, effects..." disabled class="w-full min-h-touch-min pl-2xl pr-md py-sm rounded border border-light-outline-variant bg-light-surface-container-low text-light-on-surface-variant font-body text-body-md">
+          </label>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-sm">
+          <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="shrink-0 inline-flex items-center justify-center gap-sm min-h-touch-min px-md py-sm rounded bg-light-primary text-light-on-primary">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Add card</span>
+          </button>
+          <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="shrink-0 inline-flex items-center justify-center gap-xs min-h-touch-min px-md py-sm rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">upload</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Bulk import</span>
+          </button>
+          <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Toggle theme" class="shrink-0 inline-flex items-center justify-center min-w-touch-min min-h-touch-min rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">dark_mode</span>
+          </button>
+        </div>
+      </div>
+
+      <nav aria-label="Side filter" class="flex items-center gap-xs mt-sm pt-sm border-t border-light-outline-variant/60">
+        <button type="button" class="inline-flex items-center gap-xs min-h-touch-min px-md py-xs rounded bg-light-primary-container text-light-on-primary-container font-label text-label-lg">
+          <span data-design-text-token="label-lg">All</span>
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm tabular-nums">0</span>
+        </button>
+        <button type="button" class="inline-flex items-center gap-xs min-h-touch-min px-md py-xs rounded text-light-on-surface-variant font-label text-label-lg">
+          <span data-design-text-token="label-lg">Frontend</span>
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm tabular-nums">0</span>
+        </button>
+        <button type="button" class="inline-flex items-center gap-xs min-h-touch-min px-md py-xs rounded text-light-on-surface-variant font-label text-label-lg">
+          <span data-design-text-token="label-lg">Backend</span>
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm tabular-nums">0</span>
+        </button>
+      </nav>
+    </header>
+
+    <div class="flex-1 flex">
+      <!-- Empty Sidebar -->
+      <aside aria-label="Categories" class="hidden md:flex w-64 shrink-0 bg-light-surface-container-low border-r border-light-outline-variant p-md flex-col gap-md">
+        <div class="flex items-center justify-between">
+          <h2 data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant uppercase tracking-wider">Categories</h2>
+          <button type="button" aria-label="Add category" class="inline-flex items-center justify-center min-w-touch-min min-h-touch-min -mr-sm rounded text-light-primary">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">create_new_folder</span>
+          </button>
+        </div>
+        <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">No categories yet. Categories are created under Frontend or Backend when you add cards or import JSON.</p>
+      </aside>
+
+      <!-- Centered Empty State -->
+      <main class="flex-1 p-md lg:p-lg flex items-center justify-center">
+        <section class="max-w-md w-full p-lg lg:p-xl rounded-md bg-light-surface-container-lowest border border-light-outline-variant flex flex-col items-center text-center gap-md">
+          <div class="w-14 h-14 rounded-md bg-light-primary-container text-light-on-primary-container flex items-center justify-center">
+            <span class="material-symbols-outlined text-[28px]" aria-hidden="true">library_add</span>
+          </div>
+          <div class="flex flex-col gap-xs">
+            <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">Your Prompt Cards library is empty</h2>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant text-pretty">Add your first prompt card or bulk import a JSON backup. Everything stays locally in your browser.</p>
+          </div>
+          <div class="flex flex-wrap items-center justify-center gap-sm pt-xs">
+            <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="shrink-0 inline-flex items-center justify-center gap-sm min-h-touch-min px-md py-sm rounded bg-light-primary text-light-on-primary">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Add first card</span>
+            </button>
+            <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="shrink-0 inline-flex items-center justify-center gap-xs min-h-touch-min px-md py-sm rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">upload</span>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Bulk import JSON</span>
+            </button>
+          </div>
+          <button type="button" class="inline-flex items-center gap-xs min-h-touch-min px-sm text-light-primary hover:underline font-label text-label-md">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">content_copy</span>
+            <span data-design-text-token="label-md">Copy sample JSON format</span>
+          </button>
+        </section>
+      </main>
+    </div>
+
+  </div>
+
+
+</body></html>

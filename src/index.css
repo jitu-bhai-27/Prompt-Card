@@ -1,0 +1,194 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --color-light-primary: #3525CD;
+  --color-light-on-primary: #FFFFFF;
+  --color-light-primary-container: #E2DFFF;
+  --color-light-on-primary-container: #1D00A5;
+  --color-light-secondary: #58579B;
+  --color-light-on-secondary: #FFFFFF;
+  --color-light-secondary-container: #EAE8FF;
+  --color-light-on-secondary-container: #2A276A;
+  --color-light-tertiary: #7E3000;
+  --color-light-on-tertiary: #FFFFFF;
+  --color-light-tertiary-container: #FFEDE6;
+  --color-light-on-tertiary-container: #571F00;
+  --color-light-error: #BA1A1A;
+  --color-light-on-error: #FFFFFF;
+  --color-light-error-container: #FFDAD6;
+  --color-light-on-error-container: #93000A;
+  --color-light-success: #146C2E;
+  --color-light-on-success: #FFFFFF;
+  --color-light-success-container: #DCFCE7;
+  --color-light-on-success-container: #0F5122;
+  --color-light-warning: #8A4B00;
+  --color-light-on-warning: #FFFFFF;
+  --color-light-warning-container: #FEF3C7;
+  --color-light-on-warning-container: #6B3A00;
+  --color-light-info: #035388;
+  --color-light-on-info: #FFFFFF;
+  --color-light-info-container: #E0F2FE;
+  --color-light-on-info-container: #07426B;
+  --color-light-background: #F8F7FC;
+  --color-light-on-background: #1B1B24;
+  --color-light-surface: #F8F7FC;
+  --color-light-surface-dim: #DCD8E5;
+  --color-light-surface-bright: #FFFFFF;
+  --color-light-surface-container-lowest: #FFFFFF;
+  --color-light-surface-container-low: #F3F1FA;
+  --color-light-surface-container: #ECE9F5;
+  --color-light-surface-container-high: #E4E1EE;
+  --color-light-surface-container-highest: #DCD8E8;
+  --color-light-on-surface: #1B1B24;
+  --color-light-surface-variant: #E3E0F4;
+  --color-light-on-surface-variant: #464555;
+  --color-light-outline: #777587;
+  --color-light-outline-variant: #C7C4D8;
+  --color-light-inverse-surface: #302F39;
+  --color-light-inverse-on-surface: #F3EFFC;
+  --color-light-inverse-primary: #C3C0FF;
+  --color-light-scrim: #000000;
+
+  --color-dark-primary: #C3C0FF;
+  --color-dark-on-primary: #1D00A5;
+  --color-dark-primary-container: #3323CC;
+  --color-dark-on-primary-container: #E2DFFF;
+  --color-dark-secondary: #C3C0FF;
+  --color-dark-on-secondary: #2A276A;
+  --color-dark-secondary-container: #413F82;
+  --color-dark-on-secondary-container: #E2DFFF;
+  --color-dark-tertiary: #FFB695;
+  --color-dark-on-tertiary: #571F00;
+  --color-dark-tertiary-container: #7B2F00;
+  --color-dark-on-tertiary-container: #FFDBCC;
+  --color-dark-error: #FFB4AB;
+  --color-dark-on-error: #690005;
+  --color-dark-error-container: #93000A;
+  --color-dark-on-error-container: #FFDAD6;
+  --color-dark-success: #86EFAC;
+  --color-dark-on-success: #052E16;
+  --color-dark-success-container: #14532D;
+  --color-dark-on-success-container: #DCFCE7;
+  --color-dark-warning: #FCD34D;
+  --color-dark-on-warning: #451A03;
+  --color-dark-warning-container: #78350F;
+  --color-dark-on-warning-container: #FEF3C7;
+  --color-dark-info: #7DD3FC;
+  --color-dark-on-info: #082F49;
+  --color-dark-info-container: #0C4A6E;
+  --color-dark-on-info-container: #E0F2FE;
+  --color-dark-background: #13121B;
+  --color-dark-on-background: #E4E1EE;
+  --color-dark-surface: #13121B;
+  --color-dark-surface-dim: #0E0D16;
+  --color-dark-surface-bright: #393842;
+  --color-dark-surface-container-lowest: #0E0D16;
+  --color-dark-surface-container-low: #1B1B24;
+  --color-dark-surface-container: #1F1F28;
+  --color-dark-surface-container-high: #2A2933;
+  --color-dark-surface-container-highest: #35343E;
+  --color-dark-on-surface: #E4E1EE;
+  --color-dark-surface-variant: #464555;
+  --color-dark-on-surface-variant: #C7C4D8;
+  --color-dark-outline: #918FA1;
+  --color-dark-outline-variant: #464555;
+  --color-dark-inverse-surface: #E4E1EE;
+  --color-dark-inverse-on-surface: #302F39;
+  --color-dark-inverse-primary: #4D44E3;
+  --color-dark-scrim: #000000;
+
+  --font-display: "Mulish", ui-sans-serif, system-ui, sans-serif;
+  --font-headline: "Mulish", ui-sans-serif, system-ui, sans-serif;
+  --font-title: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-label: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Spline Sans Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-DEFAULT: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-full: 9999px;
+
+  --spacing-touch-min: 44px;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-body);
+    background-color: var(--color-light-surface);
+    color: var(--color-light-on-surface);
+    color-scheme: light;
+  }
+
+  html.dark {
+    background-color: var(--color-dark-surface);
+    color: var(--color-dark-on-surface);
+    color-scheme: dark;
+  }
+
+  body {
+    margin: 0;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  button,
+  a,
+  select,
+  input[type="checkbox"],
+  input[type="radio"] {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+.safe-top {
+  padding-top: max(0.5rem, env(safe-area-inset-top, 0px));
+}
+.safe-bottom {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
+}
+.safe-x {
+  padding-left: max(0.75rem, env(safe-area-inset-left, 0px));
+  padding-right: max(0.75rem, env(safe-area-inset-right, 0px));
+}
+@media (min-width: 640px) {
+  .safe-x {
+    padding-left: max(1rem, env(safe-area-inset-left, 0px));
+    padding-right: max(1rem, env(safe-area-inset-right, 0px));
+  }
+}
+@media (min-width: 1024px) {
+  .safe-x {
+    padding-left: max(1.5rem, env(safe-area-inset-left, 0px));
+    padding-right: max(1.5rem, env(safe-area-inset-right, 0px));
+  }
+}
+
