@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "packId": "expansion-v1.1.0",
+  "packVersion": "1.1.0",
+  "title": "Tablet & Offline Engineering Pack",
+  "releasedAt": "2026-12-28",
+  "categories": [
+    {
+      "side": "frontend",
+      "name": "UI",
+      "order": 0,
+      "subCategories": ["Responsive", "Accessibility"]
+    },
+    {
+      "side": "frontend",
+      "name": "Performance",
+      "order": 2,
+      "subCategories": ["Offline"]
+    }
+  ],
+  "cards": [
+    {
+      "id": "card-tablet-split-layout",
+      "label": "Tablet Split Layout",
+      "prompt": "Use a docked navigation rail or sidebar on tablet widths (768px+) and a multi-column grid with balanced spacing across portrait and landscape orientations.",
+      "effect": "Feels native on both phones and tablets",
+      "side": "frontend",
+      "type": "default",
+      "category": "UI",
+      "subCategory": "Responsive",
+      "order": 0
+    },
+    {
+      "id": "card-offline-first-indexeddb",
+      "label": "Offline-First IndexedDB Storage",
+      "prompt": "Persist large user datasets (1,000+ records) in IndexedDB with atomic transactions, schema versioning, and graceful fallback when offline.",
+      "effect": "Instant launch with no storage ceiling issues",
+      "side": "frontend",
+      "type": "default",
+      "category": "Performance",
+      "subCategory": "Offline",
+      "order": 1
+    },
+    {
+      "id": "card-modal-focus-trap",
+      "label": "Accessible Modal Focus Trap",
+      "prompt": "Trap keyboard focus inside open dialogs, close cleanly on Escape or Android back press, and restore focus to the triggering button when dismissed.",
+      "effect": "Smooth navigation for keyboard and assistive tech users",
+      "side": "frontend",
+      "type": "optional",
+      "category": "UI",
+      "subCategory": "Accessibility",
+      "order": 2
+    }
+  ],
+  "collections": []
+}

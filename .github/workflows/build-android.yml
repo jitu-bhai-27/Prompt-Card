@@ -1,106 +1,94 @@
-name: Build Android App (APK / AAB)
+name: Build Native Android App (APK / AAB)
 
 on:
   workflow_dispatch:
     inputs:
       build_type:
-        description: 'Build output: debug-apk (phone install/testing) or release-aab (Play Store upload)'
+        description: "Choose output type"
         required: true
-        default: 'debug-apk'
+        default: "debug-apk"
         type: choice
         options:
           - debug-apk
           - release-aab
 
-permissions:
-  contents: read
-
 jobs:
   android:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android-native
+
     steps:
-      - name: Checkout
+      - name: Checkout repo
         uses: actions/checkout@v4
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 24
+      - name: Sync bundled JSON packs into native assets
+        working-directory: .
+        run: |
+          mkdir -p android-native/app/src/main/assets/packs
+          cp -f public/packs/*.json android-native/app/src/main/assets/packs/
 
-      - name: Setup Java 21
+      - name: Setup Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 21
+          java-version: "17"
 
-      - name: Setup Android SDK (API 37 for Capacitor 9)
+      - name: Install Android SDK 35 components
+        working-directory: .
         run: |
-          SDK_DIR="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
-          echo "ANDROID_HOME=${SDK_DIR}" >> "$GITHUB_ENV"
-          echo "ANDROID_SDK_ROOT=${SDK_DIR}" >> "$GITHUB_ENV"
-          SDKMANAGER=$(command -v sdkmanager || ls "${SDK_DIR}"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | sort -V | tail -n 1)
-          echo "Using sdkmanager: ${SDKMANAGER}"
-          yes | "${SDKMANAGER}" --licenses > /dev/null || true
-          "${SDKMANAGER}" --install "platform-tools" "platforms;android-37.0" "build-tools;37.0.0" || \
-            "${SDKMANAGER}" --install "platform-tools" "platforms;android-37" "build-tools;37.0.0"
-          if [ -d "${SDK_DIR}/platforms/android-37.0" ] && [ ! -e "${SDK_DIR}/platforms/android-37" ]; then
-            ln -s "${SDK_DIR}/platforms/android-37.0" "${SDK_DIR}/platforms/android-37"
+          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          echo "ANDROID_HOME=${SDK_ROOT}" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=${SDK_ROOT}" >> "$GITHUB_ENV"
+          SDKMANAGER=$(find "${SDK_ROOT}/cmdline-tools" -name sdkmanager -type f 2>/dev/null | sort -V | tail -n 1)
+          if [ -z "${SDKMANAGER}" ]; then
+            echo "sdkmanager not found under ${SDK_ROOT}/cmdline-tools"
+            exit 1
           fi
+          yes | "${SDKMANAGER}" --licenses >/dev/null || true
+          "${SDKMANAGER}" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
-      - name: Install npm dependencies
-        run: npm install
-
-      - name: Build offline Android web bundle
-        env:
-          VITE_APP_TARGET: android
-          VITE_BASE_PATH: ./
-          VITE_RELEASES_MANIFEST_URL: ${{ vars.VITE_RELEASES_MANIFEST_URL || 'https://jitu-bhai-27.github.io/Prompt-Card/packs/releases.json' }}
-        run: npm run build:android
-
-      - name: Generate & sync Android Capacitor project
-        run: |
-          if [ ! -d "android" ]; then
-            npx cap add android
-          fi
-          npx cap sync android
-          chmod +x android/gradlew
+      - name: Setup Gradle 8.11.1
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+          cache-disabled: false
 
       - name: Build Debug APK
         if: ${{ github.event.inputs.build_type != 'release-aab' }}
-        working-directory: android
-        run: ./gradlew assembleDebug --no-daemon
+        run: gradle assembleDebug --no-daemon --stacktrace
 
       - name: Upload Debug APK
         if: ${{ github.event.inputs.build_type != 'release-aab' }}
         uses: actions/upload-artifact@v4
         with:
-          name: prompt-card-debug-apk
-          path: android/app/build/outputs/apk/debug/*.apk
+          name: PromptCard-native-debug-apk
+          path: android-native/app/build/outputs/apk/debug/*.apk
 
-      - name: Build Signed Release AAB (Play Store)
+      - name: Build Release AAB (Play Store)
         if: ${{ github.event.inputs.build_type == 'release-aab' }}
         env:
-          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        working-directory: android
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          if [ -z "$ANDROID_KEYSTORE_BASE64" ] || [ -z "$ANDROID_KEYSTORE_PASSWORD" ] || [ -z "$ANDROID_KEY_ALIAS" ] || [ -z "$ANDROID_KEY_PASSWORD" ]; then
-            echo "Building unsigned AAB because signing secrets are not set yet."
-            ./gradlew bundleRelease --no-daemon
-          else
-            echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > app/upload-keystore.jks
-            ./gradlew bundleRelease --no-daemon \
-              -Pandroid.injected.signing.store.file="$(pwd)/app/upload-keystore.jks" \
-              -Pandroid.injected.signing.store.password="$ANDROID_KEYSTORE_PASSWORD" \
-              -Pandroid.injected.signing.key.alias="$ANDROID_KEY_ALIAS" \
-              -Pandroid.injected.signing.key.password="$ANDROID_KEY_PASSWORD"
+          gradle bundleRelease --no-daemon --stacktrace
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > release-key.jks
+            AAB_PATH=$(ls app/build/outputs/bundle/release/*.aab | head -n 1)
+            jarsigner -verbose -sigalg SHA256withRSA -digestalg SHA-256 \
+              -keystore release-key.jks \
+              -storepass "$KEYSTORE_PASSWORD" \
+              -keypass "$KEY_PASSWORD" \
+              "$AAB_PATH" "$KEY_ALIAS"
+            rm -f release-key.jks
           fi
 
       - name: Upload Release AAB
         if: ${{ github.event.inputs.build_type == 'release-aab' }}
         uses: actions/upload-artifact@v4
         with:
-          name: prompt-card-release-aab
-          path: android/app/build/outputs/bundle/release/*.aab
+          name: PromptCard-native-playstore-aab
+          path: android-native/app/build/outputs/bundle/release/*.aab

@@ -129,15 +129,15 @@ supabase/
 
 ---
 
-## Android Play Store App (Offline, No Sign-In, Optional JSON Updates)
+## Native Android Play Store App (Kotlin + Jetpack Compose + Room)
 
-This repository builds **two separate targets** from the exact same UI and features:
+This repository contains **two completely separate apps** sharing the same JSON pack format and design tokens:
 
-- **Website (`npm run build`)**: Supabase Email OTP login + cloud library on GitHub Pages.
-- **Android App (`npm run build:android`)**: 100% offline IndexedDB storage, **no sign-in screen**, phone & tablet responsive layouts, and an optional **New Releases** pack updater.
+- **Website (`src/` → `npm run build`)**: React + Supabase Email OTP login deployed on GitHub Pages.
+- **Native Android App (`android-native/`)**: 100% pure native **Kotlin + Jetpack Compose + Material 3 + Room SQLite** (zero WebView, zero Capacitor), **no sign-in screen**, adaptive **phone & tablet** layouts (`ModalNavigationDrawer` on phone, `PermanentNavigationDrawer` on tablet), and an optional **New Releases** JSON updater.
 
 ### 1. Update Your Initial 1,000+ Bundled Cards
-Replace `public/packs/base-pack.json` with your exported Prompt Card JSON backup (keeping `"packId": "base-v1.0.0"` and `"version": 1`). On a user's first app install, these cards load straight into offline storage automatically.
+Replace `public/packs/base-pack.json` with your exported Prompt Card JSON backup (keeping `"packId": "base-v1.0.0"` and `"version": 1`). During the GitHub Actions Android build, `public/packs/*.json` is automatically synced into `android-native/app/src/main/assets/packs/` and seeded into Room SQLite on a user's first launch.
 
 ### 2. Publish Future Optional Packs (e.g. +500 Cards)
 1. Save the new cards as `public/packs/pack-v1.2.0.json` (same JSON backup format).
@@ -154,10 +154,12 @@ Replace `public/packs/base-pack.json` with your exported Prompt Card JSON backup
    }
    ```
 3. Push to GitHub `main` — GitHub Pages automatically serves the updated JSON at `https://jitu-bhai-27.github.io/Prompt-Card/packs/releases.json`.
-4. Existing app users see a subtle badge on **New Releases** and can choose to tap **Add pack** (never forced; never overwrites their edited cards, custom cards, collections, or deleted items). Users without internet can also tap **Import JSON pack** to pick a `.json` file directly.
+4. Existing app users see a subtle badge on **New Releases** and can choose to tap **Add pack** (never forced; never overwrites their edited cards, custom cards, collections, or deleted items). Users without internet can also tap **Import .json** to pick a JSON file offline via Android's native file picker.
 
-### 3. Build APK / Play Store AAB via GitHub Actions
-1. Open GitHub **Actions → Build Android App (APK / AAB) → Run workflow**.
+### 3. Build Native APK / Play Store AAB via GitHub Actions (or Android Studio)
+1. Open GitHub **Actions → Build Native Android App (APK / AAB) → Run workflow**.
 2. Choose `debug-apk` to install and test on your phone/tablet, or `release-aab` for Google Play Console upload.
 3. For signed Play Store uploads, add these 4 Repository **Secrets** (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`) before running `release-aab`.
+4. You can also open the `android-native/` folder directly in Android Studio (JDK 17, SDK 35) to run or debug locally.
+
 
