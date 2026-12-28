@@ -42,25 +42,74 @@ object CardSearch {
         return dp[m][n]
     }
 
-    private fun tokenize(text: String): List<String> =
+    fun tokenize(text: String): List<String> =
         text.lowercase()
             .split(Regex("[^a-z0-9]+"))
             .filter { it.isNotEmpty() }
 
     /**
-     * Strictly matches ONLY label, prompt, and effect (excluding category, subCategory, side, and type).
+     * Builds a safe SQLite FTS4 prefix query so every word matches fast via inverted index.
      */
-    private fun matchesQuery(card: PromptCard, query: String): Boolean {
-        val qTokens = tokenize(query)
-        if (qTokens.isEmpty()) return true
-        val haystack = "${card.label} ${card.prompt} ${card.effect}".lowercase()
-        val hWords = tokenize(haystack)
-        return qTokens.all { qt ->
-            if (haystack.contains(qt)) return@all true
-            val maxDist = maxTypoDistance(qt.length)
-            if (maxDist == 0) return@all false
-            hWords.any { hw -> boundedDamerauLevenshtein(qt, hw, maxDist) <= maxDist }
+    fun buildFtsQuery(rawQuery: String): String? {
+        val tokens = tokenize(rawQuery)
+        if (tokens.isEmpty()) return null
+        return tokens.joinToString(" ") { "$it*" }
+    }
+
+    /**
+     * Computes relevance score (higher = floats to top), strictly matching ONLY label, prompt, and effect.
+     * Returns -1 when the card does not match.
+     */
+    private fun scoreCard(
+        card: PromptCard,
+        rawLower: String,
+        qTokens: List<String>,
+        ftsMatchedIds: Set<String>
+    ): Int {
+        val labelLower = card.label.lowercase()
+        val promptLower = card.prompt.lowercase()
+        val effectLower = card.effect.lowercase()
+        val haystack = "$labelLower $promptLower $effectLower"
+
+        val inFts = ftsMatchedIds.contains(card.id)
+        var fuzzyFallbackUsed = false
+
+        if (!inFts) {
+            val hWords by lazy { tokenize(haystack) }
+            val matchesAll = qTokens.all { qt ->
+                if (haystack.contains(qt)) return@all true
+                val maxDist = maxTypoDistance(qt.length)
+                if (maxDist == 0) return@all false
+                val ok = hWords.any { hw -> boundedDamerauLevenshtein(qt, hw, maxDist) <= maxDist }
+                if (ok) fuzzyFallbackUsed = true
+                ok
+            }
+            if (!matchesAll) return -1
         }
+
+        var score = if (inFts) 100 else 40
+        if (fuzzyFallbackUsed) score -= 25
+
+        // Exact & prefix title boosts (brings exact matches straight to the top)
+        if (labelLower == rawLower) {
+            score += 1000
+        } else if (labelLower.startsWith(rawLower)) {
+            score += 500
+        } else if (labelLower.contains(rawLower)) {
+            score += 300
+        }
+
+        // Token hits weighted by field: label > prompt > effect
+        qTokens.forEach { qt ->
+            if (labelLower.contains(qt)) score += 60
+            if (promptLower.contains(qt)) score += 20
+            if (effectLower.contains(qt)) score += 10
+        }
+
+        if (promptLower.contains(rawLower)) score += 90
+        if (effectLower.contains(rawLower)) score += 45
+
+        return score
     }
 
     fun filterCards(
@@ -68,10 +117,11 @@ object CardSearch {
         search: String,
         sideFilter: SideFilter,
         typeFilter: TypeFilter,
-        categoryFilter: ActiveCategoryFilter?
+        categoryFilter: ActiveCategoryFilter?,
+        ftsMatchedIds: Set<String> = emptySet()
     ): List<PromptCard> {
         val trimmedSearch = search.trim()
-        return cards.filter { card ->
+        val baseFiltered = cards.filter { card ->
             if (card.deletedAt != null) return@filter false
             if (sideFilter == SideFilter.FRONTEND && card.side != Side.FRONTEND) return@filter false
             if (sideFilter == SideFilter.BACKEND && card.side != Side.BACKEND) return@filter false
@@ -90,11 +140,20 @@ object CardSearch {
                     }
                 }
             }
-
-            if (trimmedSearch.isNotEmpty() && !matchesQuery(card, trimmedSearch)) {
-                return@filter false
-            }
             true
         }
+
+        if (trimmedSearch.isEmpty()) return baseFiltered
+        val qTokens = tokenize(trimmedSearch)
+        if (qTokens.isEmpty()) return baseFiltered
+        val rawLower = trimmedSearch.lowercase()
+
+        return baseFiltered
+            .mapNotNull { card ->
+                val s = scoreCard(card, rawLower, qTokens, ftsMatchedIds)
+                if (s < 0) null else card to s
+            }
+            .sortedWith(compareByDescending<Pair<PromptCard, Int>> { it.second }.thenBy { it.first.sortOrder })
+            .map { it.first }
     }
 }

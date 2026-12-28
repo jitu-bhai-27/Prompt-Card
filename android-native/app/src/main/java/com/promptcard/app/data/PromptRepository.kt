@@ -274,6 +274,15 @@ class PromptRepository(
         }
     }
 
+    suspend fun searchCardIdsFts(rawQuery: String): Set<String> {
+        val ftsQuery = com.promptcard.app.logic.CardSearch.buildFtsQuery(rawQuery) ?: return emptySet()
+        return try {
+            db.cardDao().searchIdsFts(ftsQuery).toSet()
+        } catch (_: Exception) {
+            emptySet()
+        }
+    }
+
     suspend fun addSubCategory(side: Side, categoryName: String, subName: String) {
         val cleanSub = subName.trim()
         if (cleanSub.isEmpty()) return
@@ -281,6 +290,31 @@ class PromptRepository(
             val cats = db.categoryDao().getAll().map { it.toDomain() }
             val updated = ensureCategory(cats, side, categoryName, cleanSub)
             db.categoryDao().upsertAll(updated.map { it.toEntity() })
+        }
+    }
+
+    suspend fun renameSubCategory(side: Side, categoryName: String, oldSub: String, newSub: String) {
+        val cleanNew = newSub.trim()
+        if (cleanNew.isEmpty() || oldSub == cleanNew) return
+        db.withTransaction {
+            val cats = db.categoryDao().getAll().map { it.toDomain() }.map { cat ->
+                if (cat.side == side && cat.name.equals(categoryName, ignoreCase = true)) {
+                    val renamed = cat.subCategories.map { existing ->
+                        if (existing.equals(oldSub, ignoreCase = true)) cleanNew else existing
+                    }.distinct()
+                    cat.copy(subCategories = renamed)
+                } else cat
+            }
+            db.categoryDao().upsertAll(cats.map { it.toEntity() })
+
+            val affected = db.cardDao().getAll().filter {
+                Side.fromString(it.side) == side &&
+                    it.category.equals(categoryName, ignoreCase = true) &&
+                    it.subCategory.equals(oldSub, ignoreCase = true)
+            }.map { it.copy(subCategory = cleanNew) }
+            if (affected.isNotEmpty()) {
+                db.cardDao().upsertAll(affected)
+            }
         }
     }
 

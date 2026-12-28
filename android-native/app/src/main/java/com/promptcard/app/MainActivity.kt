@@ -14,6 +14,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.promptcard.app.ui.ExportScope
 import com.promptcard.app.ui.MainScreen
 import com.promptcard.app.ui.MainViewModel
 import com.promptcard.app.ui.theme.PromptCardTheme
@@ -28,7 +29,7 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-            var pendingExportSelectedOnly by remember { mutableStateOf(false) }
+            var pendingExportScope by remember { mutableStateOf<ExportScope>(ExportScope.AllActive) }
 
             val openJsonLauncher = rememberLauncherForActivityResult(
                 contract = ActivityResultContracts.OpenDocument()
@@ -56,7 +57,7 @@ class MainActivity : ComponentActivity() {
             ) { uri: Uri? ->
                 if (uri != null) {
                     try {
-                        val jsonText = viewModel.buildExportJson(pendingExportSelectedOnly)
+                        val jsonText = viewModel.buildExportJson(pendingExportScope)
                         contentResolver.openOutputStream(uri)?.use { out ->
                             out.write(jsonText.toByteArray(Charsets.UTF_8))
                         }
@@ -75,12 +76,18 @@ class MainActivity : ComponentActivity() {
                     onRequestPickImportFile = {
                         openJsonLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
                     },
-                    onRequestSaveExportFile = { selectedOnly ->
-                        pendingExportSelectedOnly = selectedOnly
+                    onRequestSaveExportFile = { scope ->
+                        pendingExportScope = scope
                         val today = LocalDate.now().toString()
-                        val suffix = if (selectedOnly) "selected" else "backup"
+                        val suffix = when (scope) {
+                            is ExportScope.AllActive -> "backup"
+                            is ExportScope.SelectedCards -> "selected"
+                            is ExportScope.ByCategory -> scope.category.lowercase().replace(Regex("[^a-z0-9]+"), "-")
+                            is ExportScope.BySubCategory -> "${scope.category}-${scope.subCategory}".lowercase().replace(Regex("[^a-z0-9]+"), "-")
+                        }
                         saveJsonLauncher.launch("prompt-card-$suffix-$today.json")
-                    }
+                    },
+                    onExitApp = { finish() }
                 )
             }
         }

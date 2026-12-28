@@ -12,6 +12,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -80,6 +81,7 @@ import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -87,9 +89,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -127,9 +131,11 @@ fun MainScreen(
     events: SharedFlow<UiEvent>,
     viewModel: MainViewModel,
     onRequestPickImportFile: () -> Unit,
-    onRequestSaveExportFile: (selectedOnly: Boolean) -> Unit
+    onRequestSaveExportFile: (scope: ExportScope) -> Unit,
+    onExitApp: () -> Unit
 ) {
     val context = LocalContext.current
+    val focusManager = LocalFocusManager.current
     val configuration = LocalConfiguration.current
     val isTablet = configuration.screenWidthDp >= 720
     val gridColumns = when {
@@ -141,6 +147,7 @@ fun MainScreen(
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
+    var lastBackPressMs by remember { mutableLongStateOf(0L) }
 
     LaunchedEffect(events) {
         events.collect { event ->
@@ -159,17 +166,22 @@ fun MainScreen(
         }
     }
 
-    BackHandler(
-        enabled = (!isTablet && drawerState.isOpen) ||
-            state.selectedCardIds.isNotEmpty() ||
-            state.activePage != AppPage.CARDS ||
-            state.activeCollectionId != null ||
-            state.activeCategoryFilter != null
-    ) {
+    // Proper back navigation + double-back-to-exit at root
+    BackHandler(enabled = true) {
+        focusManager.clearFocus()
         when {
             !isTablet && drawerState.isOpen -> scope.launch { drawerState.close() }
             state.selectedCardIds.isNotEmpty() -> viewModel.clearSelection()
-            else -> viewModel.navigateToAllCards()
+            viewModel.popNavigationBack() -> Unit
+            else -> {
+                val now = System.currentTimeMillis()
+                if (now - lastBackPressMs < 2000L) {
+                    onExitApp()
+                } else {
+                    lastBackPressMs = now
+                    viewModel.notifyMessage("Press back again to exit")
+                }
+            }
         }
     }
 
@@ -329,6 +341,9 @@ fun MainScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding)
+                    .pointerInput(focusManager) {
+                        detectTapGestures(onTap = { focusManager.clearFocus() })
+                    }
             ) {
                 if (!state.isReady) {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -362,7 +377,6 @@ fun MainScreen(
                             statusMessage = state.releasesMessage,
                             isOfflineError = state.isReleasesOfflineError,
                             onCheckUpdates = { viewModel.loadReleases(checkRemote = true, silent = false) },
-                            onImportJsonFile = onRequestPickImportFile,
                             onInstallRelease = { viewModel.installRelease(it) },
                             onSkipRelease = { viewModel.dismissRelease(it) },
                             onRestoreSkipped = { viewModel.restoreDismissedRelease(it) },
@@ -373,7 +387,6 @@ fun MainScreen(
                             state = state,
                             gridColumns = gridColumns,
                             onSearchChange = viewModel::setSearchQuery,
-                            onSideFilterChange = viewModel::setSideFilter,
                             onTypeFilterChange = viewModel::setTypeFilter,
                             onClearFilters = viewModel::clearAllFilters,
                             onSelectAllVisible = viewModel::selectAllVisible,
@@ -441,6 +454,7 @@ fun MainScreen(
     } else {
         ModalNavigationDrawer(
             drawerState = drawerState,
+            gesturesEnabled = false,
             drawerContent = {
                 ModalDrawerSheet(
                     drawerContainerColor = PromptTheme.extras.surfaceLowest,
@@ -461,6 +475,10 @@ fun MainScreen(
             defaultSide = state.activeCategoryFilter?.side ?: if (state.sideFilter == SideFilter.BACKEND) Side.BACKEND else Side.FRONTEND,
             defaultCategory = state.activeCategoryFilter?.category.orEmpty(),
             defaultSubCategory = state.activeCategoryFilter?.subCategory.orEmpty(),
+            onOpenManageCategories = {
+                viewModel.closeCardForm()
+                viewModel.openManageCategories()
+            },
             onDismiss = viewModel::closeCardForm,
             onSave = viewModel::saveCard
         )
@@ -469,10 +487,12 @@ fun MainScreen(
     if (state.showManageCategories) {
         ManageCategoriesDialog(
             categories = state.categories,
+            activeCards = state.activeCards,
             onAddCategory = viewModel::addCategory,
             onRenameCategory = viewModel::renameCategory,
             onDeleteCategory = viewModel::deleteCategory,
             onAddSubCategory = viewModel::addSubCategory,
+            onRenameSubCategory = viewModel::renameSubCategory,
             onDeleteSubCategory = viewModel::deleteSubCategory,
             onDismiss = viewModel::closeManageCategories
         )
@@ -520,11 +540,12 @@ fun MainScreen(
 
     if (state.showExportModal) {
         BulkExportDialog(
-            totalActiveCount = state.activeCards.size,
-            selectedCount = state.selectedCardIds.size,
+            activeCards = state.activeCards,
+            categories = state.categories,
+            preselectedCardIds = state.selectedCardIds,
             onSaveFile = onRequestSaveExportFile,
-            onCopyJson = { selectedOnly ->
-                val json = viewModel.buildExportJson(selectedOnly)
+            onCopyJson = { scope ->
+                val json = viewModel.buildExportJson(scope)
                 copyText(json, "JSON backup copied to clipboard")
                 viewModel.markBackupCompleted()
             },
@@ -587,7 +608,6 @@ private fun CardsWorkspace(
     state: MainUiState,
     gridColumns: Int,
     onSearchChange: (String) -> Unit,
-    onSideFilterChange: (SideFilter) -> Unit,
     onTypeFilterChange: (TypeFilter) -> Unit,
     onClearFilters: () -> Unit,
     onSelectAllVisible: () -> Unit,
@@ -715,7 +735,7 @@ private fun CardsWorkspace(
 
         Spacer(Modifier.height(8.dp))
 
-        // Filter row
+        // Type filter row (Frontend/Backend filter removed from main screen; use hamburger menu)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -723,23 +743,6 @@ private fun CardsWorkspace(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            if (!inCollectionMode && state.activeCategoryFilter == null) {
-                FilterChip(
-                    selected = state.sideFilter == SideFilter.ALL,
-                    onClick = { onSideFilterChange(SideFilter.ALL) },
-                    label = { Text("All") }
-                )
-                FilterChip(
-                    selected = state.sideFilter == SideFilter.FRONTEND,
-                    onClick = { onSideFilterChange(SideFilter.FRONTEND) },
-                    label = { Text("Frontend") }
-                )
-                FilterChip(
-                    selected = state.sideFilter == SideFilter.BACKEND,
-                    onClick = { onSideFilterChange(SideFilter.BACKEND) },
-                    label = { Text("Backend") }
-                )
-            }
             FilterChip(
                 selected = state.typeFilter == TypeFilter.DEFAULT,
                 onClick = {

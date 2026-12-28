@@ -1,6 +1,7 @@
 package com.promptcard.app.data
 
 import androidx.room.Entity
+import androidx.room.Fts4
 import androidx.room.Index
 import androidx.room.PrimaryKey
 
@@ -22,6 +23,14 @@ data class CardEntity(
     val subCategory: String,
     val sortOrder: Int,
     val deletedAt: String?
+)
+
+@Fts4(contentEntity = CardEntity::class)
+@Entity(tableName = "cards_fts")
+data class CardFtsEntity(
+    val label: String,
+    val prompt: String,
+    val effect: String
 )
 
 @Entity(

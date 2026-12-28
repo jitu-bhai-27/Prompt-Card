@@ -34,6 +34,15 @@ interface CardDao {
 
     @Query("SELECT COUNT(*) FROM cards")
     suspend fun countAll(): Int
+
+    @Query(
+        """
+        SELECT cards.id FROM cards
+        JOIN cards_fts ON cards.rowid = cards_fts.rowid
+        WHERE cards_fts MATCH :ftsQuery AND cards.deletedAt IS NULL
+        """
+    )
+    suspend fun searchIdsFts(ftsQuery: String): List<String>
 }
 
 @Dao

@@ -3,8 +3,8 @@ package com.promptcard.app.ui.components
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -25,8 +25,10 @@ import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.RestartAlt
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.UploadFile
+import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -58,8 +60,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -71,7 +76,33 @@ import com.promptcard.app.data.ImportMode
 import com.promptcard.app.data.PromptCard
 import com.promptcard.app.data.Side
 import com.promptcard.app.logic.BackupJson
+import com.promptcard.app.ui.ExportScope
 import com.promptcard.app.ui.theme.PromptTheme
+
+private val IMPORT_JSON_PLACEHOLDER = """
+{
+  "version": 1,
+  "cards": [
+    {
+      "label": "Card Title",
+      "prompt": "Your prompt instructions here...",
+      "effect": "What this prompt achieves (optional)",
+      "side": "frontend",
+      "type": "default",
+      "category": "React",
+      "subCategory": "Hooks"
+    }
+  ]
+}
+""".trimIndent()
+
+@Composable
+private fun Modifier.clearFocusOnOutsideTap(): Modifier {
+    val focusManager = LocalFocusManager.current
+    return this.pointerInput(focusManager) {
+        detectTapGestures(onTap = { focusManager.clearFocus() })
+    }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -81,6 +112,7 @@ fun CardFormDialog(
     defaultSide: Side = Side.FRONTEND,
     defaultCategory: String = "",
     defaultSubCategory: String = "",
+    onOpenManageCategories: () -> Unit,
     onDismiss: () -> Unit,
     onSave: (
         id: String?,
@@ -98,23 +130,24 @@ fun CardFormDialog(
     var effect by remember(initialCard) { mutableStateOf(initialCard?.effect.orEmpty()) }
     var side by remember(initialCard) { mutableStateOf(initialCard?.side ?: defaultSide) }
     var type by remember(initialCard) { mutableStateOf(initialCard?.type ?: CardType.DEFAULT) }
-    var category by remember(initialCard) {
-        mutableStateOf(initialCard?.category ?: defaultCategory)
-    }
-    var subCategory by remember(initialCard) {
-        mutableStateOf(initialCard?.subCategory ?: defaultSubCategory)
-    }
+    var category by remember(initialCard) { mutableStateOf(initialCard?.category ?: defaultCategory) }
+    var subCategory by remember(initialCard) { mutableStateOf(initialCard?.subCategory ?: defaultSubCategory) }
     var catMenuExpanded by remember { mutableStateOf(false) }
     var subMenuExpanded by remember { mutableStateOf(false) }
 
     val sideCats = remember(categories, side) {
         categories.filter { it.side == side }.sortedBy { it.sortOrder }
     }
-    val subOptions = remember(sideCats, category) {
-        sideCats.firstOrNull { it.name.equals(category.trim(), ignoreCase = true) }?.subCategories.orEmpty()
+    val validCategory = sideCats.firstOrNull { it.name.equals(category, ignoreCase = true) }?.name.orEmpty()
+    val subOptions = remember(sideCats, validCategory) {
+        sideCats.firstOrNull { it.name.equals(validCategory, ignoreCase = true) }?.subCategories.orEmpty()
     }
+    val validSubCategory = subOptions.firstOrNull { it.equals(subCategory, ignoreCase = true) }.orEmpty()
 
-    val isValid = label.isNotBlank() && prompt.isNotBlank() && category.isNotBlank()
+    val isValid = label.isNotBlank() &&
+        prompt.isNotBlank() &&
+        validCategory.isNotBlank() &&
+        validSubCategory.isNotBlank()
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -123,7 +156,8 @@ fun CardFormDialog(
         Surface(
             modifier = Modifier
                 .fillMaxWidth(0.94f)
-                .heightIn(max = 760.dp),
+                .heightIn(max = 760.dp)
+                .clearFocusOnOutsideTap(),
             shape = RoundedCornerShape(18.dp),
             color = PromptTheme.extras.surfaceLowest,
             border = BorderStroke(1.dp, PromptTheme.extras.cardBorder)
@@ -170,30 +204,38 @@ fun CardFormDialog(
                         Side.entries.forEach { s ->
                             FilterChip(
                                 selected = side == s,
-                                onClick = { side = s },
+                                onClick = {
+                                    if (side != s) {
+                                        side = s
+                                        category = ""
+                                        subCategory = ""
+                                    }
+                                },
                                 label = { Text(s.label) }
                             )
                         }
                     }
 
-                    // Category input with dropdown suggestions
+                    // Select-only Category dropdown (mandatory, NO free-text entry)
                     ExposedDropdownMenuBox(
                         expanded = catMenuExpanded && sideCats.isNotEmpty(),
-                        onExpandedChange = { catMenuExpanded = it }
+                        onExpandedChange = { if (sideCats.isNotEmpty()) catMenuExpanded = !catMenuExpanded }
                     ) {
                         OutlinedTextField(
-                            value = category,
-                            onValueChange = { category = it },
-                            label = { Text("Category * (pick or type new)") },
+                            value = validCategory,
+                            onValueChange = {},
+                            readOnly = true,
+                            label = { Text("Category * (select)") },
+                            placeholder = {
+                                Text(if (sideCats.isEmpty()) "No categories yet" else "Select category")
+                            },
                             singleLine = true,
                             trailingIcon = {
-                                if (sideCats.isNotEmpty()) {
-                                    ExposedDropdownMenuDefaults.TrailingIcon(expanded = catMenuExpanded)
-                                }
+                                ExposedDropdownMenuDefaults.TrailingIcon(expanded = catMenuExpanded)
                             },
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .menuAnchor(MenuAnchorType.PrimaryEditable)
+                                .menuAnchor(MenuAnchorType.PrimaryNotEditable)
                         )
                         ExposedDropdownMenu(
                             expanded = catMenuExpanded && sideCats.isNotEmpty(),
@@ -204,6 +246,7 @@ fun CardFormDialog(
                                     text = { Text(cat.name) },
                                     onClick = {
                                         category = cat.name
+                                        subCategory = ""
                                         catMenuExpanded = false
                                     }
                                 )
@@ -211,24 +254,33 @@ fun CardFormDialog(
                         }
                     }
 
-                    // Sub-category input with dropdown suggestions
+                    // Select-only Sub-category dropdown (mandatory, NO free-text entry)
                     ExposedDropdownMenuBox(
                         expanded = subMenuExpanded && subOptions.isNotEmpty(),
-                        onExpandedChange = { subMenuExpanded = it }
+                        onExpandedChange = { if (subOptions.isNotEmpty()) subMenuExpanded = !subMenuExpanded }
                     ) {
                         OutlinedTextField(
-                            value = subCategory,
-                            onValueChange = { subCategory = it },
-                            label = { Text("Sub-category (default: General)") },
+                            value = validSubCategory,
+                            onValueChange = {},
+                            readOnly = true,
+                            enabled = validCategory.isNotBlank(),
+                            label = { Text("Sub-category * (select)") },
+                            placeholder = {
+                                Text(
+                                    when {
+                                        validCategory.isBlank() -> "Select a category first"
+                                        subOptions.isEmpty() -> "No sub-categories yet"
+                                        else -> "Select sub-category"
+                                    }
+                                )
+                            },
                             singleLine = true,
                             trailingIcon = {
-                                if (subOptions.isNotEmpty()) {
-                                    ExposedDropdownMenuDefaults.TrailingIcon(expanded = subMenuExpanded)
-                                }
+                                ExposedDropdownMenuDefaults.TrailingIcon(expanded = subMenuExpanded)
                             },
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .menuAnchor(MenuAnchorType.PrimaryEditable)
+                                .menuAnchor(MenuAnchorType.PrimaryNotEditable)
                         )
                         ExposedDropdownMenu(
                             expanded = subMenuExpanded && subOptions.isNotEmpty(),
@@ -242,6 +294,19 @@ fun CardFormDialog(
                                         subMenuExpanded = false
                                     }
                                 )
+                            }
+                        }
+                    }
+
+                    if (sideCats.isEmpty() || (validCategory.isNotBlank() && subOptions.isEmpty())) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = "Add category/sub-category first:",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = PromptTheme.extras.mutedText
+                            )
+                            TextButton(onClick = onOpenManageCategories) {
+                                Text("Manage categories")
                             }
                         }
                     }
@@ -300,8 +365,8 @@ fun CardFormDialog(
                                 effect,
                                 side,
                                 type,
-                                category,
-                                subCategory.ifBlank { "General" }
+                                validCategory,
+                                validSubCategory
                             )
                         }
                     ) {
@@ -313,13 +378,26 @@ fun CardFormDialog(
     }
 }
 
+private sealed class PendingTaxonomyDelete {
+    data class Category(val side: Side, val name: String, val cardCount: Int, val step: Int) : PendingTaxonomyDelete()
+    data class SubCategory(
+        val side: Side,
+        val categoryName: String,
+        val subName: String,
+        val cardCount: Int,
+        val step: Int
+    ) : PendingTaxonomyDelete()
+}
+
 @Composable
 fun ManageCategoriesDialog(
     categories: List<CategoryRecord>,
+    activeCards: List<PromptCard>,
     onAddCategory: (Side, String, String) -> Unit,
     onRenameCategory: (Side, String, String) -> Unit,
     onDeleteCategory: (Side, String) -> Unit,
     onAddSubCategory: (Side, String, String) -> Unit,
+    onRenameSubCategory: (Side, String, String, String) -> Unit,
     onDeleteSubCategory: (Side, String, String) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -328,8 +406,11 @@ fun ManageCategoriesDialog(
     var newSubName by remember { mutableStateOf("") }
     var renamingTarget by remember { mutableStateOf<String?>(null) }
     var renameText by remember { mutableStateOf("") }
+    var renamingSubTarget by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var renameSubText by remember { mutableStateOf("") }
     var addingSubFor by remember { mutableStateOf<String?>(null) }
     var inlineSubText by remember { mutableStateOf("") }
+    var pendingDelete by remember { mutableStateOf<PendingTaxonomyDelete?>(null) }
 
     val filtered = remember(categories, selectedSide) {
         categories.filter { it.side == selectedSide }.sortedBy { it.sortOrder }
@@ -342,7 +423,8 @@ fun ManageCategoriesDialog(
         Surface(
             modifier = Modifier
                 .fillMaxWidth(0.94f)
-                .heightIn(max = 720.dp),
+                .heightIn(max = 720.dp)
+                .clearFocusOnOutsideTap(),
             shape = RoundedCornerShape(18.dp),
             color = PromptTheme.extras.surfaceLowest,
             border = BorderStroke(1.dp, PromptTheme.extras.cardBorder)
@@ -400,7 +482,7 @@ fun ManageCategoriesDialog(
                             OutlinedTextField(
                                 value = newCatName,
                                 onValueChange = { newCatName = it },
-                                label = { Text("Category name") },
+                                label = { Text("Category name *") },
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth()
                             )
@@ -435,6 +517,9 @@ fun ManageCategoriesDialog(
                         )
                     } else {
                         filtered.forEach { cat ->
+                            val catCardCount = activeCards.count {
+                                it.side == selectedSide && it.category.equals(cat.name, ignoreCase = true)
+                            }
                             Surface(
                                 shape = RoundedCornerShape(12.dp),
                                 color = PromptTheme.extras.surfaceLowest,
@@ -465,11 +550,17 @@ fun ManageCategoriesDialog(
                                         }
                                     } else {
                                         Row(verticalAlignment = Alignment.CenterVertically) {
-                                            Text(
-                                                cat.name,
-                                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                                                modifier = Modifier.weight(1f)
-                                            )
+                                            Column(modifier = Modifier.weight(1f)) {
+                                                Text(
+                                                    cat.name,
+                                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold)
+                                                )
+                                                Text(
+                                                    "$catCardCount card(s)",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = PromptTheme.extras.mutedText
+                                                )
+                                            }
                                             IconButton(
                                                 onClick = {
                                                     renamingTarget = cat.name
@@ -477,10 +568,17 @@ fun ManageCategoriesDialog(
                                                 },
                                                 modifier = Modifier.size(32.dp)
                                             ) {
-                                                Icon(Icons.Outlined.Edit, contentDescription = "Rename", modifier = Modifier.size(18.dp))
+                                                Icon(Icons.Outlined.Edit, contentDescription = "Rename category", modifier = Modifier.size(18.dp))
                                             }
                                             IconButton(
-                                                onClick = { onDeleteCategory(selectedSide, cat.name) },
+                                                onClick = {
+                                                    pendingDelete = PendingTaxonomyDelete.Category(
+                                                        side = selectedSide,
+                                                        name = cat.name,
+                                                        cardCount = catCardCount,
+                                                        step = 1
+                                                    )
+                                                },
                                                 modifier = Modifier.size(32.dp)
                                             ) {
                                                 Icon(
@@ -493,31 +591,86 @@ fun ManageCategoriesDialog(
                                         }
                                     }
 
-                                    // Sub-categories chips
+                                    // Sub-categories with EDIT + 2-step DELETE
                                     if (cat.subCategories.isNotEmpty()) {
                                         cat.subCategories.forEach { sub ->
-                                            Row(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .clip(RoundedCornerShape(8.dp))
-                                                    .background(PromptTheme.extras.surfaceLow)
-                                                    .padding(horizontal = 10.dp, vertical = 6.dp),
-                                                verticalAlignment = Alignment.CenterVertically
-                                            ) {
-                                                Text(
-                                                    sub,
-                                                    style = MaterialTheme.typography.bodySmall,
-                                                    modifier = Modifier.weight(1f)
-                                                )
-                                                IconButton(
-                                                    onClick = { onDeleteSubCategory(selectedSide, cat.name, sub) },
-                                                    modifier = Modifier.size(24.dp)
+                                            val subCardCount = activeCards.count {
+                                                it.side == selectedSide &&
+                                                    it.category.equals(cat.name, ignoreCase = true) &&
+                                                    it.subCategory.equals(sub, ignoreCase = true)
+                                            }
+                                            val isRenamingThisSub =
+                                                renamingSubTarget?.first == cat.name && renamingSubTarget?.second == sub
+
+                                            if (isRenamingThisSub) {
+                                                Row(
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .clip(RoundedCornerShape(8.dp))
+                                                        .background(PromptTheme.extras.surfaceLow)
+                                                        .padding(8.dp),
+                                                    verticalAlignment = Alignment.CenterVertically
                                                 ) {
-                                                    Icon(
-                                                        Icons.Outlined.Close,
-                                                        contentDescription = "Remove sub-category",
-                                                        modifier = Modifier.size(14.dp)
+                                                    OutlinedTextField(
+                                                        value = renameSubText,
+                                                        onValueChange = { renameSubText = it },
+                                                        singleLine = true,
+                                                        modifier = Modifier.weight(1f)
                                                     )
+                                                    TextButton(onClick = {
+                                                        if (renameSubText.isNotBlank()) {
+                                                            onRenameSubCategory(selectedSide, cat.name, sub, renameSubText)
+                                                        }
+                                                        renamingSubTarget = null
+                                                    }) { Text("Save") }
+                                                    TextButton(onClick = { renamingSubTarget = null }) { Text("Cancel") }
+                                                }
+                                            } else {
+                                                Row(
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .clip(RoundedCornerShape(8.dp))
+                                                        .background(PromptTheme.extras.surfaceLow)
+                                                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                                                    verticalAlignment = Alignment.CenterVertically
+                                                ) {
+                                                    Text(
+                                                        "$sub ($subCardCount)",
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                        modifier = Modifier.weight(1f)
+                                                    )
+                                                    IconButton(
+                                                        onClick = {
+                                                            renamingSubTarget = cat.name to sub
+                                                            renameSubText = sub
+                                                        },
+                                                        modifier = Modifier.size(28.dp)
+                                                    ) {
+                                                        Icon(
+                                                            Icons.Outlined.Edit,
+                                                            contentDescription = "Edit sub-category",
+                                                            modifier = Modifier.size(15.dp)
+                                                        )
+                                                    }
+                                                    IconButton(
+                                                        onClick = {
+                                                            pendingDelete = PendingTaxonomyDelete.SubCategory(
+                                                                side = selectedSide,
+                                                                categoryName = cat.name,
+                                                                subName = sub,
+                                                                cardCount = subCardCount,
+                                                                step = 1
+                                                            )
+                                                        },
+                                                        modifier = Modifier.size(28.dp)
+                                                    ) {
+                                                        Icon(
+                                                            Icons.Outlined.DeleteOutline,
+                                                            contentDescription = "Delete sub-category",
+                                                            tint = MaterialTheme.colorScheme.error,
+                                                            modifier = Modifier.size(15.dp)
+                                                        )
+                                                    }
                                                 }
                                             }
                                         }
@@ -539,6 +692,7 @@ fun ManageCategoriesDialog(
                                                 inlineSubText = ""
                                                 addingSubFor = null
                                             }) { Text("Add") }
+                                            TextButton(onClick = { addingSubFor = null }) { Text("Cancel") }
                                         }
                                     } else {
                                         TextButton(onClick = {
@@ -558,6 +712,139 @@ fun ManageCategoriesDialog(
             }
         }
     }
+
+    // 2-step warning confirmation for deleting category / sub-category
+    pendingDelete?.let { req ->
+        when (req) {
+            is PendingTaxonomyDelete.Category -> {
+                if (req.cardCount > 0 && req.step == 1) {
+                    AlertDialog(
+                        onDismissRequest = { pendingDelete = null },
+                        icon = { Icon(Icons.Outlined.WarningAmber, contentDescription = null, tint = PromptTheme.extras.warningFg) },
+                        title = { Text("Category has ${req.cardCount} card(s)") },
+                        text = {
+                            Text(
+                                "\"${req.name}\" is not empty. Deleting it will affect ${req.cardCount} prompt card(s). " +
+                                    "Do you want to continue to the final warning?"
+                            )
+                        },
+                        confirmButton = {
+                            Button(onClick = { pendingDelete = req.copy(step = 2) }) {
+                                Text("Continue")
+                            }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = { pendingDelete = null }) { Text("Cancel") }
+                        }
+                    )
+                } else {
+                    val isFinalWarning = req.cardCount > 0 && req.step == 2
+                    AlertDialog(
+                        onDismissRequest = { pendingDelete = null },
+                        icon = if (isFinalWarning) {
+                            { Icon(Icons.Outlined.WarningAmber, contentDescription = null, tint = MaterialTheme.colorScheme.error) }
+                        } else null,
+                        title = {
+                            Text(
+                                if (isFinalWarning) "Final warning: Delete \"${req.name}\"?"
+                                else "Delete category \"${req.name}\"?"
+                            )
+                        },
+                        text = {
+                            Text(
+                                if (isFinalWarning) {
+                                    "All ${req.cardCount} card(s) inside \"${req.name}\" will be moved to the Deleted folder (recoverable for 30 days)."
+                                } else {
+                                    "Are you sure you want to remove the empty category \"${req.name}\"?"
+                                }
+                            )
+                        },
+                        confirmButton = {
+                            Button(
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = MaterialTheme.colorScheme.error,
+                                    contentColor = MaterialTheme.colorScheme.onError
+                                ),
+                                onClick = {
+                                    onDeleteCategory(req.side, req.name)
+                                    pendingDelete = null
+                                }
+                            ) {
+                                Text(if (isFinalWarning) "Delete & move cards" else "Delete")
+                            }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = { pendingDelete = null }) { Text("Cancel") }
+                        }
+                    )
+                }
+            }
+
+            is PendingTaxonomyDelete.SubCategory -> {
+                if (req.cardCount > 0 && req.step == 1) {
+                    AlertDialog(
+                        onDismissRequest = { pendingDelete = null },
+                        icon = { Icon(Icons.Outlined.WarningAmber, contentDescription = null, tint = PromptTheme.extras.warningFg) },
+                        title = { Text("Sub-category has ${req.cardCount} card(s)") },
+                        text = {
+                            Text(
+                                "\"${req.subName}\" inside \"${req.categoryName}\" contains ${req.cardCount} prompt card(s). " +
+                                    "Do you want to continue to the final warning?"
+                            )
+                        },
+                        confirmButton = {
+                            Button(onClick = { pendingDelete = req.copy(step = 2) }) {
+                                Text("Continue")
+                            }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = { pendingDelete = null }) { Text("Cancel") }
+                        }
+                    )
+                } else {
+                    val isFinalWarning = req.cardCount > 0 && req.step == 2
+                    AlertDialog(
+                        onDismissRequest = { pendingDelete = null },
+                        icon = if (isFinalWarning) {
+                            { Icon(Icons.Outlined.WarningAmber, contentDescription = null, tint = MaterialTheme.colorScheme.error) }
+                        } else null,
+                        title = {
+                            Text(
+                                if (isFinalWarning) "Final warning: Delete \"${req.subName}\"?"
+                                else "Delete sub-category \"${req.subName}\"?"
+                            )
+                        },
+                        text = {
+                            Text(
+                                if (isFinalWarning) {
+                                    "All ${req.cardCount} card(s) inside \"${req.subName}\" will be moved to the Deleted folder (recoverable for 30 days)."
+                                } else {
+                                    "Are you sure you want to remove the empty sub-category \"${req.subName}\"?"
+                                }
+                            )
+                        },
+                        confirmButton = {
+                            Button(
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = MaterialTheme.colorScheme.error,
+                                    contentColor = MaterialTheme.colorScheme.onError
+                                ),
+                                onClick = {
+                                    onDeleteSubCategory(req.side, req.categoryName, req.subName)
+                                    pendingDelete = null
+                                }
+                            ) {
+                                Text(if (isFinalWarning) "Delete & move cards" else "Delete")
+                            }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = { pendingDelete = null }) { Text("Cancel") }
+                        }
+                    )
+                }
+            }
+        }
+    }
 }
 
 @Composable
@@ -573,7 +860,10 @@ fun CollectionFormDialog(
         onDismissRequest = onDismiss,
         title = { Text(if (initial == null) "New collection" else "Edit collection") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(
+                modifier = Modifier.clearFocusOnOutsideTap(),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it },
@@ -718,9 +1008,11 @@ fun MoveCardsDialog(
     val sideCats = remember(categories, side) {
         categories.filter { it.side == side }.sortedBy { it.sortOrder }
     }
-    val subOptions = remember(sideCats, category) {
-        sideCats.firstOrNull { it.name.equals(category.trim(), ignoreCase = true) }?.subCategories.orEmpty()
+    val validCategory = sideCats.firstOrNull { it.name.equals(category, ignoreCase = true) }?.name.orEmpty()
+    val subOptions = remember(sideCats, validCategory) {
+        sideCats.firstOrNull { it.name.equals(validCategory, ignoreCase = true) }?.subCategories.orEmpty()
     }
+    val validSubCategory = subOptions.firstOrNull { it.equals(subCategory, ignoreCase = true) }.orEmpty()
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -731,23 +1023,32 @@ fun MoveCardsDialog(
                     Side.entries.forEach { s ->
                         FilterChip(
                             selected = side == s,
-                            onClick = { side = s },
+                            onClick = {
+                                if (side != s) {
+                                    side = s
+                                    category = ""
+                                    subCategory = ""
+                                }
+                            },
                             label = { Text(s.label) }
                         )
                     }
                 }
                 ExposedDropdownMenuBox(
                     expanded = catExpanded && sideCats.isNotEmpty(),
-                    onExpandedChange = { catExpanded = it }
+                    onExpandedChange = { if (sideCats.isNotEmpty()) catExpanded = !catExpanded }
                 ) {
                     OutlinedTextField(
-                        value = category,
-                        onValueChange = { category = it },
-                        label = { Text("Target category *") },
+                        value = validCategory,
+                        onValueChange = {},
+                        readOnly = true,
+                        label = { Text("Target category * (select)") },
+                        placeholder = { Text(if (sideCats.isEmpty()) "No categories yet" else "Select category") },
                         singleLine = true,
+                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = catExpanded) },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .menuAnchor(MenuAnchorType.PrimaryEditable)
+                            .menuAnchor(MenuAnchorType.PrimaryNotEditable)
                     )
                     ExposedDropdownMenu(
                         expanded = catExpanded && sideCats.isNotEmpty(),
@@ -758,6 +1059,7 @@ fun MoveCardsDialog(
                                 text = { Text(c.name) },
                                 onClick = {
                                     category = c.name
+                                    subCategory = ""
                                     catExpanded = false
                                 }
                             )
@@ -766,16 +1068,28 @@ fun MoveCardsDialog(
                 }
                 ExposedDropdownMenuBox(
                     expanded = subExpanded && subOptions.isNotEmpty(),
-                    onExpandedChange = { subExpanded = it }
+                    onExpandedChange = { if (subOptions.isNotEmpty()) subExpanded = !subExpanded }
                 ) {
                     OutlinedTextField(
-                        value = subCategory,
-                        onValueChange = { subCategory = it },
-                        label = { Text("Target sub-category") },
+                        value = validSubCategory,
+                        onValueChange = {},
+                        readOnly = true,
+                        enabled = validCategory.isNotBlank(),
+                        label = { Text("Target sub-category * (select)") },
+                        placeholder = {
+                            Text(
+                                when {
+                                    validCategory.isBlank() -> "Select a category first"
+                                    subOptions.isEmpty() -> "No sub-categories yet"
+                                    else -> "Select sub-category"
+                                }
+                            )
+                        },
                         singleLine = true,
+                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = subExpanded) },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .menuAnchor(MenuAnchorType.PrimaryEditable)
+                            .menuAnchor(MenuAnchorType.PrimaryNotEditable)
                     )
                     ExposedDropdownMenu(
                         expanded = subExpanded && subOptions.isNotEmpty(),
@@ -796,8 +1110,8 @@ fun MoveCardsDialog(
         },
         confirmButton = {
             Button(
-                enabled = category.isNotBlank(),
-                onClick = { onMove(side, category, subCategory.ifBlank { "General" }) }
+                enabled = validCategory.isNotBlank() && validSubCategory.isNotBlank(),
+                onClick = { onMove(side, validCategory, validSubCategory) }
             ) { Text("Move") }
         },
         dismissButton = {
@@ -824,7 +1138,8 @@ fun CombinedPromptDialog(
         Surface(
             modifier = Modifier
                 .fillMaxWidth(0.94f)
-                .heightIn(max = 760.dp),
+                .heightIn(max = 760.dp)
+                .clearFocusOnOutsideTap(),
             shape = RoundedCornerShape(18.dp),
             color = PromptTheme.extras.surfaceLowest,
             border = BorderStroke(1.dp, PromptTheme.extras.cardBorder)
@@ -897,72 +1212,340 @@ fun CombinedPromptDialog(
     }
 }
 
+private enum class ExportModeChoice { ALL, MULTI_SELECT, CATEGORY, SUB_CATEGORY }
+
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BulkExportDialog(
-    totalActiveCount: Int,
-    selectedCount: Int,
-    onSaveFile: (selectedOnly: Boolean) -> Unit,
-    onCopyJson: (selectedOnly: Boolean) -> Unit,
+    activeCards: List<PromptCard>,
+    categories: List<CategoryRecord>,
+    preselectedCardIds: Set<String>,
+    onSaveFile: (scope: ExportScope) -> Unit,
+    onCopyJson: (scope: ExportScope) -> Unit,
     onDismiss: () -> Unit
 ) {
-    var selectedOnly by remember { mutableStateOf(selectedCount > 0) }
-    val countToExport = if (selectedOnly && selectedCount > 0) selectedCount else totalActiveCount
+    var mode by remember {
+        mutableStateOf(if (preselectedCardIds.isNotEmpty()) ExportModeChoice.MULTI_SELECT else ExportModeChoice.ALL)
+    }
+    var pickedIds by remember(preselectedCardIds) {
+        mutableStateOf(preselectedCardIds)
+    }
+    var cardSearch by remember { mutableStateOf("") }
 
-    AlertDialog(
+    var selectedSide by remember { mutableStateOf(Side.FRONTEND) }
+    var selectedCategory by remember { mutableStateOf("") }
+    var selectedSubCategory by remember { mutableStateOf("") }
+    var catMenuExpanded by remember { mutableStateOf(false) }
+    var subMenuExpanded by remember { mutableStateOf(false) }
+
+    val sideCats = remember(categories, selectedSide) {
+        categories.filter { it.side == selectedSide }.sortedBy { it.sortOrder }
+    }
+    val validCategory = sideCats.firstOrNull { it.name.equals(selectedCategory, ignoreCase = true) }?.name.orEmpty()
+    val subOptions = remember(sideCats, validCategory) {
+        sideCats.firstOrNull { it.name.equals(validCategory, ignoreCase = true) }?.subCategories.orEmpty()
+    }
+    val validSubCategory = subOptions.firstOrNull { it.equals(selectedSubCategory, ignoreCase = true) }.orEmpty()
+
+    val resolvedScope: ExportScope? = when (mode) {
+        ExportModeChoice.ALL -> ExportScope.AllActive
+        ExportModeChoice.MULTI_SELECT -> if (pickedIds.isNotEmpty()) ExportScope.SelectedCards(pickedIds) else null
+        ExportModeChoice.CATEGORY -> if (validCategory.isNotBlank()) ExportScope.ByCategory(selectedSide, validCategory) else null
+        ExportModeChoice.SUB_CATEGORY -> {
+            if (validCategory.isNotBlank() && validSubCategory.isNotBlank()) {
+                ExportScope.BySubCategory(selectedSide, validCategory, validSubCategory)
+            } else null
+        }
+    }
+
+    val matchCount = when (val sc = resolvedScope) {
+        null -> 0
+        is ExportScope.AllActive -> activeCards.size
+        is ExportScope.SelectedCards -> activeCards.count { sc.cardIds.contains(it.id) }
+        is ExportScope.ByCategory -> activeCards.count {
+            it.side == sc.side && it.category.equals(sc.category, ignoreCase = true)
+        }
+        is ExportScope.BySubCategory -> activeCards.count {
+            it.side == sc.side &&
+                it.category.equals(sc.category, ignoreCase = true) &&
+                it.subCategory.equals(sc.subCategory, ignoreCase = true)
+        }
+    }
+
+    val pickerCards = remember(activeCards, cardSearch) {
+        val q = cardSearch.trim().lowercase()
+        if (q.isEmpty()) activeCards
+        else activeCards.filter {
+            it.label.lowercase().contains(q) ||
+                it.category.lowercase().contains(q) ||
+                it.subCategory.lowercase().contains(q)
+        }
+    }
+
+    Dialog(
         onDismissRequest = onDismiss,
-        title = { Text("Export / Backup JSON") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(
-                    "Save your offline library as a JSON backup file. You can re-import it on any device anytime.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth(0.94f)
+                .heightIn(max = 760.dp)
+                .clearFocusOnOutsideTap(),
+            shape = RoundedCornerShape(18.dp),
+            color = PromptTheme.extras.surfaceLowest,
+            border = BorderStroke(1.dp, PromptTheme.extras.cardBorder)
+        ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(8.dp))
-                        .clickable { selectedOnly = false }
-                        .padding(vertical = 4.dp),
+                        .padding(horizontal = 20.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    RadioButton(selected = !selectedOnly, onClick = { selectedOnly = false })
-                    Text("All active cards ($totalActiveCount)")
-                }
-                if (selectedCount > 0) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(8.dp))
-                            .clickable { selectedOnly = true }
-                            .padding(vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        RadioButton(selected = selectedOnly, onClick = { selectedOnly = true })
-                        Text("Selected cards only ($selectedCount)")
+                    Text(
+                        "Export / Backup JSON",
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        modifier = Modifier.weight(1f)
+                    )
+                    IconButton(onClick = onDismiss) {
+                        Icon(Icons.Outlined.Close, contentDescription = "Close")
                     }
                 }
-                OutlinedButton(
-                    onClick = { onCopyJson(selectedOnly && selectedCount > 0) },
-                    modifier = Modifier.fillMaxWidth()
+                HorizontalDivider(color = PromptTheme.extras.cardBorder)
+
+                Column(
+                    modifier = Modifier
+                        .weight(1f, fill = false)
+                        .verticalScroll(rememberScrollState())
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Icon(Icons.Outlined.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text("Copy JSON ($countToExport cards)")
+                    Text(
+                        "Choose what to export:",
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+
+                    ExportRadioRow(
+                        selected = mode == ExportModeChoice.ALL,
+                        label = "All active cards (${activeCards.size})",
+                        onClick = { mode = ExportModeChoice.ALL }
+                    )
+                    ExportRadioRow(
+                        selected = mode == ExportModeChoice.MULTI_SELECT,
+                        label = "Select multiple cards (${pickedIds.size} selected)",
+                        onClick = { mode = ExportModeChoice.MULTI_SELECT }
+                    )
+                    ExportRadioRow(
+                        selected = mode == ExportModeChoice.CATEGORY,
+                        label = "By category",
+                        onClick = { mode = ExportModeChoice.CATEGORY }
+                    )
+                    ExportRadioRow(
+                        selected = mode == ExportModeChoice.SUB_CATEGORY,
+                        label = "By sub-category",
+                        onClick = { mode = ExportModeChoice.SUB_CATEGORY }
+                    )
+
+                    if (mode == ExportModeChoice.MULTI_SELECT) {
+                        Spacer(Modifier.height(4.dp))
+                        OutlinedTextField(
+                            value = cardSearch,
+                            onValueChange = { cardSearch = it },
+                            placeholder = { Text("Filter cards to pick...") },
+                            leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            TextButton(onClick = {
+                                pickedIds = pickedIds + pickerCards.map { it.id }
+                            }) { Text("Select shown") }
+                            TextButton(onClick = { pickedIds = emptySet() }) { Text("Clear all") }
+                        }
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(max = 220.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(PromptTheme.extras.surfaceLow)
+                                .verticalScroll(rememberScrollState())
+                                .padding(6.dp)
+                        ) {
+                            pickerCards.take(300).forEach { card ->
+                                val isChecked = pickedIds.contains(card.id)
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable {
+                                            pickedIds = if (isChecked) pickedIds - card.id else pickedIds + card.id
+                                        }
+                                        .padding(vertical = 2.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Checkbox(
+                                        checked = isChecked,
+                                        onCheckedChange = {
+                                            pickedIds = if (it) pickedIds + card.id else pickedIds - card.id
+                                        }
+                                    )
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            card.label,
+                                            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            "${card.category} › ${card.subCategory}",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = PromptTheme.extras.mutedText,
+                                            maxLines = 1
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    if (mode == ExportModeChoice.CATEGORY || mode == ExportModeChoice.SUB_CATEGORY) {
+                        Spacer(Modifier.height(4.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Side.entries.forEach { s ->
+                                FilterChip(
+                                    selected = selectedSide == s,
+                                    onClick = {
+                                        if (selectedSide != s) {
+                                            selectedSide = s
+                                            selectedCategory = ""
+                                            selectedSubCategory = ""
+                                        }
+                                    },
+                                    label = { Text(s.label) }
+                                )
+                            }
+                        }
+                        ExposedDropdownMenuBox(
+                            expanded = catMenuExpanded && sideCats.isNotEmpty(),
+                            onExpandedChange = { if (sideCats.isNotEmpty()) catMenuExpanded = !catMenuExpanded }
+                        ) {
+                            OutlinedTextField(
+                                value = validCategory,
+                                onValueChange = {},
+                                readOnly = true,
+                                label = { Text("Category *") },
+                                placeholder = { Text("Select category") },
+                                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = catMenuExpanded) },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .menuAnchor(MenuAnchorType.PrimaryNotEditable)
+                            )
+                            ExposedDropdownMenu(
+                                expanded = catMenuExpanded && sideCats.isNotEmpty(),
+                                onDismissRequest = { catMenuExpanded = false }
+                            ) {
+                                sideCats.forEach { c ->
+                                    DropdownMenuItem(
+                                        text = { Text(c.name) },
+                                        onClick = {
+                                            selectedCategory = c.name
+                                            selectedSubCategory = ""
+                                            catMenuExpanded = false
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    if (mode == ExportModeChoice.SUB_CATEGORY) {
+                        ExposedDropdownMenuBox(
+                            expanded = subMenuExpanded && subOptions.isNotEmpty(),
+                            onExpandedChange = { if (subOptions.isNotEmpty()) subMenuExpanded = !subMenuExpanded }
+                        ) {
+                            OutlinedTextField(
+                                value = validSubCategory,
+                                onValueChange = {},
+                                readOnly = true,
+                                enabled = validCategory.isNotBlank(),
+                                label = { Text("Sub-category *") },
+                                placeholder = {
+                                    Text(if (validCategory.isBlank()) "Select category first" else "Select sub-category")
+                                },
+                                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = subMenuExpanded) },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .menuAnchor(MenuAnchorType.PrimaryNotEditable)
+                            )
+                            ExposedDropdownMenu(
+                                expanded = subMenuExpanded && subOptions.isNotEmpty(),
+                                onDismissRequest = { subMenuExpanded = false }
+                            ) {
+                                subOptions.forEach { sub ->
+                                    DropdownMenuItem(
+                                        text = { Text(sub) },
+                                        onClick = {
+                                            selectedSubCategory = sub
+                                            subMenuExpanded = false
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    Spacer(Modifier.height(6.dp))
+                    OutlinedButton(
+                        enabled = resolvedScope != null && matchCount > 0,
+                        onClick = { resolvedScope?.let(onCopyJson) },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Outlined.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Copy JSON ($matchCount card(s))")
+                    }
+                }
+
+                HorizontalDivider(color = PromptTheme.extras.cardBorder)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.End
+                ) {
+                    TextButton(onClick = onDismiss) { Text("Close") }
+                    Spacer(Modifier.width(8.dp))
+                    Button(
+                        enabled = resolvedScope != null && matchCount > 0,
+                        onClick = { resolvedScope?.let(onSaveFile) }
+                    ) {
+                        Icon(Icons.Outlined.Download, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Save .json ($matchCount)")
+                    }
                 }
             }
-        },
-        confirmButton = {
-            Button(onClick = { onSaveFile(selectedOnly && selectedCount > 0) }) {
-                Icon(Icons.Outlined.Download, contentDescription = null, modifier = Modifier.size(16.dp))
-                Spacer(Modifier.width(6.dp))
-                Text("Save .json file")
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Close") }
         }
-    )
+    }
+}
+
+@Composable
+private fun ExportRadioRow(
+    selected: Boolean,
+    label: String,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(8.dp))
+            .clickable { onClick() }
+            .padding(vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        RadioButton(selected = selected, onClick = onClick)
+        Text(label, style = MaterialTheme.typography.bodyMedium)
+    }
 }
 
 @Composable
@@ -987,7 +1570,8 @@ fun BulkImportDialog(
         Surface(
             modifier = Modifier
                 .fillMaxWidth(0.94f)
-                .heightIn(max = 760.dp),
+                .heightIn(max = 760.dp)
+                .clearFocusOnOutsideTap(),
             shape = RoundedCornerShape(18.dp),
             color = PromptTheme.extras.surfaceLowest,
             border = BorderStroke(1.dp, PromptTheme.extras.cardBorder)
@@ -1030,9 +1614,20 @@ fun BulkImportDialog(
                         value = rawJson,
                         onValueChange = { rawJson = it },
                         label = { Text("Or paste JSON here") },
+                        placeholder = {
+                            Text(
+                                text = IMPORT_JSON_PLACEHOLDER,
+                                style = MaterialTheme.typography.bodySmall.copy(
+                                    fontFamily = FontFamily.Monospace,
+                                    fontSize = 11.sp,
+                                    lineHeight = 16.sp
+                                ),
+                                color = PromptTheme.extras.mutedText.copy(alpha = 0.75f)
+                            )
+                        },
                         textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
-                        minLines = 4,
-                        maxLines = 8,
+                        minLines = 8,
+                        maxLines = 12,
                         modifier = Modifier.fillMaxWidth()
                     )
 

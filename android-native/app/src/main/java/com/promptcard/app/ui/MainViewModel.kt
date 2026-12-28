@@ -21,6 +21,7 @@ import com.promptcard.app.data.ViewMode
 import com.promptcard.app.logic.BackupJson
 import com.promptcard.app.logic.CardSearch
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -42,16 +43,32 @@ sealed class UiEvent {
     ) : UiEvent()
 }
 
+data class NavDestination(
+    val page: AppPage = AppPage.CARDS,
+    val sideFilter: SideFilter = SideFilter.ALL,
+    val categoryFilter: ActiveCategoryFilter? = null,
+    val collectionId: String? = null
+)
+
+sealed class ExportScope {
+    data object AllActive : ExportScope()
+    data class SelectedCards(val cardIds: Set<String>) : ExportScope()
+    data class ByCategory(val side: Side, val category: String) : ExportScope()
+    data class BySubCategory(val side: Side, val category: String, val subCategory: String) : ExportScope()
+}
+
 data class MainUiState(
     val isReady: Boolean = false,
     val isDarkTheme: Boolean = false,
     val viewMode: ViewMode = ViewMode.GRID,
     val activePage: AppPage = AppPage.CARDS,
     val searchQuery: String = "",
+    val ftsMatchedIds: Set<String> = emptySet(),
     val sideFilter: SideFilter = SideFilter.ALL,
     val typeFilter: TypeFilter = TypeFilter.ALL,
     val activeCategoryFilter: ActiveCategoryFilter? = null,
     val activeCollectionId: String? = null,
+    val navStack: List<NavDestination> = emptyList(),
     val allCards: List<PromptCard> = emptyList(),
     val activeCards: List<PromptCard> = emptyList(),
     val deletedCards: List<PromptCard> = emptyList(),
@@ -125,6 +142,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val events: SharedFlow<UiEvent> = _events.asSharedFlow()
 
     private var backupReminderDismissedThisSession = false
+    private var ftsSearchJob: Job? = null
 
     init {
         viewModelScope.launch {
@@ -225,7 +243,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 state.sideFilter
             },
             typeFilter = state.typeFilter,
-            categoryFilter = if (state.activeCollectionId != null) null else state.activeCategoryFilter
+            categoryFilter = if (state.activeCollectionId != null) null else state.activeCategoryFilter,
+            ftsMatchedIds = state.ftsMatchedIds
         )
     }
 
@@ -258,61 +277,122 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _uiState.update { it.copy(viewMode = mode) }
     }
 
-    fun navigateToAllCards() {
-        updateAndRefilter {
-            it.copy(
-                activePage = AppPage.CARDS,
-                activeCategoryFilter = null,
-                activeCollectionId = null,
-                sideFilter = SideFilter.ALL
+    private fun currentDestination(state: MainUiState): NavDestination =
+        NavDestination(
+            page = state.activePage,
+            sideFilter = state.sideFilter,
+            categoryFilter = state.activeCategoryFilter,
+            collectionId = state.activeCollectionId
+        )
+
+    private fun navigateWithHistory(nextDest: NavDestination, clearStack: Boolean = false) {
+        updateAndRefilter { state ->
+            val current = currentDestination(state)
+            val newStack = when {
+                clearStack -> emptyList()
+                current == nextDest -> state.navStack
+                else -> (state.navStack + current).takeLast(12)
+            }
+            state.copy(
+                activePage = nextDest.page,
+                sideFilter = nextDest.sideFilter,
+                activeCategoryFilter = nextDest.categoryFilter,
+                activeCollectionId = nextDest.collectionId,
+                navStack = newStack,
+                selectedCardIds = emptySet(),
+                editedCombinedPrompt = null
             )
         }
+    }
+
+    fun isAtRoot(): Boolean {
+        val s = _uiState.value
+        return s.activePage == AppPage.CARDS &&
+            s.activeCategoryFilter == null &&
+            s.activeCollectionId == null &&
+            s.sideFilter == SideFilter.ALL
+    }
+
+    fun popNavigationBack(): Boolean {
+        val s = _uiState.value
+        if (s.navStack.isNotEmpty()) {
+            val prev = s.navStack.last()
+            val rest = s.navStack.dropLast(1)
+            updateAndRefilter {
+                it.copy(
+                    activePage = prev.page,
+                    sideFilter = prev.sideFilter,
+                    activeCategoryFilter = prev.categoryFilter,
+                    activeCollectionId = prev.collectionId,
+                    navStack = rest,
+                    selectedCardIds = emptySet(),
+                    editedCombinedPrompt = null
+                )
+            }
+            return true
+        }
+        if (!isAtRoot()) {
+            navigateToAllCards()
+            return true
+        }
+        return false
+    }
+
+    fun navigateToAllCards() {
+        navigateWithHistory(NavDestination(page = AppPage.CARDS), clearStack = true)
     }
 
     fun navigateToSide(side: Side) {
-        updateAndRefilter {
-            it.copy(
-                activePage = AppPage.CARDS,
-                activeCategoryFilter = null,
-                activeCollectionId = null,
+        navigateWithHistory(
+            NavDestination(
+                page = AppPage.CARDS,
                 sideFilter = if (side == Side.FRONTEND) SideFilter.FRONTEND else SideFilter.BACKEND
             )
-        }
+        )
     }
 
     fun navigateToCategory(side: Side, category: String, subCategory: String? = null) {
-        updateAndRefilter {
-            it.copy(
-                activePage = AppPage.CARDS,
-                activeCollectionId = null,
-                sideFilter = SideFilter.ALL,
-                activeCategoryFilter = ActiveCategoryFilter(side, category, subCategory)
+        navigateWithHistory(
+            NavDestination(
+                page = AppPage.CARDS,
+                categoryFilter = ActiveCategoryFilter(side, category, subCategory)
             )
-        }
+        )
     }
 
     fun navigateToCollection(collectionId: String) {
-        updateAndRefilter {
-            it.copy(
-                activePage = AppPage.CARDS,
-                activeCategoryFilter = null,
-                activeCollectionId = collectionId,
-                sideFilter = SideFilter.ALL
+        navigateWithHistory(
+            NavDestination(
+                page = AppPage.CARDS,
+                collectionId = collectionId
             )
-        }
+        )
     }
 
     fun navigateToPage(page: AppPage) {
-        updateAndRefilter {
-            it.copy(
-                activePage = page,
-                activeCollectionId = if (page == AppPage.CARDS) it.activeCollectionId else null
+        navigateWithHistory(
+            NavDestination(
+                page = page,
+                collectionId = null
             )
-        }
+        )
     }
 
     fun setSearchQuery(query: String) {
-        updateAndRefilter { it.copy(searchQuery = query) }
+        updateAndRefilter {
+            it.copy(
+                searchQuery = query,
+                ftsMatchedIds = if (query.isBlank()) emptySet() else it.ftsMatchedIds
+            )
+        }
+        ftsSearchJob?.cancel()
+        if (query.isBlank()) return
+        ftsSearchJob = viewModelScope.launch {
+            val matchedIds = withContext(Dispatchers.IO) {
+                repo.searchCardIdsFts(query)
+            }
+            updateAndRefilter { it.copy(ftsMatchedIds = matchedIds) }
+        }
     }
 
     fun setSideFilter(filter: SideFilter) {
@@ -394,8 +474,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         category: String,
         subCategory: String
     ) {
-        if (label.isBlank() || prompt.isBlank() || category.isBlank()) {
-            toast("Title, prompt, and category are required.")
+        if (label.isBlank() || prompt.isBlank() || category.isBlank() || subCategory.isBlank()) {
+            toast("Title, prompt, category, and sub-category are required.")
             return
         }
         viewModelScope.launch {
@@ -508,6 +588,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun moveCards(side: Side, category: String, subCategory: String) {
+        if (category.isBlank() || subCategory.isBlank()) {
+            toast("Both category and sub-category are required.")
+            return
+        }
         val ids = _uiState.value.moveTargetIds ?: return
         _uiState.update { it.copy(moveTargetIds = null) }
         viewModelScope.launch {
@@ -552,10 +636,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun renameSubCategory(side: Side, categoryName: String, oldSub: String, newSub: String) {
+        viewModelScope.launch {
+            repo.renameSubCategory(side, categoryName, oldSub, newSub)
+            toast("Sub-category renamed")
+        }
+    }
+
     fun deleteSubCategory(side: Side, categoryName: String, subName: String) {
         viewModelScope.launch {
             repo.deleteSubCategory(side, categoryName, subName)
-            toast("Sub-category removed")
+            toast("Sub-category removed (cards moved to Deleted)")
         }
     }
 
@@ -646,23 +737,49 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _uiState.update { it.copy(showExportModal = false) }
     }
 
-    fun buildExportJson(selectedOnly: Boolean): String {
+    fun cardsForExportScope(scope: ExportScope): List<PromptCard> {
         val s = _uiState.value
-        val cardsToExport = if (selectedOnly && s.selectedCardIds.isNotEmpty()) {
-            s.selectedCardsInOrder
-        } else {
-            s.activeCards
+        return when (scope) {
+            is ExportScope.AllActive -> s.activeCards
+            is ExportScope.SelectedCards -> s.activeCards.filter { scope.cardIds.contains(it.id) }
+            is ExportScope.ByCategory -> s.activeCards.filter {
+                it.side == scope.side && it.category.equals(scope.category, ignoreCase = true)
+            }
+            is ExportScope.BySubCategory -> s.activeCards.filter {
+                it.side == scope.side &&
+                    it.category.equals(scope.category, ignoreCase = true) &&
+                    it.subCategory.equals(scope.subCategory, ignoreCase = true)
+            }
         }
+    }
+
+    fun buildExportJson(scope: ExportScope): String {
+        val s = _uiState.value
+        val cardsToExport = cardsForExportScope(scope)
         val exportedIds = cardsToExport.map { it.id }.toSet()
-        val collectionsToExport = if (selectedOnly && s.selectedCardIds.isNotEmpty()) {
+        val categoriesToExport = if (scope is ExportScope.AllActive) {
+            s.categories
+        } else {
+            s.categories.mapNotNull { cat ->
+                val matchingCards = cardsToExport.filter {
+                    it.side == cat.side && it.category.equals(cat.name, ignoreCase = true)
+                }
+                if (matchingCards.isEmpty()) null
+                else {
+                    val usedSubs = matchingCards.map { it.subCategory.lowercase() }.toSet()
+                    cat.copy(subCategories = cat.subCategories.filter { usedSubs.contains(it.lowercase()) })
+                }
+            }
+        }
+        val collectionsToExport = if (scope is ExportScope.AllActive) {
+            s.collections
+        } else {
             s.collections.mapNotNull { col ->
                 val filteredIds = col.cardIds.filter { exportedIds.contains(it) }
                 if (filteredIds.isEmpty()) null else col.copy(cardIds = filteredIds)
             }
-        } else {
-            s.collections
         }
-        return BackupJson.exportToJson(s.categories, cardsToExport, collectionsToExport)
+        return BackupJson.exportToJson(categoriesToExport, cardsToExport, collectionsToExport)
     }
 
     fun markBackupCompleted() {

@@ -19,13 +19,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AddCircleOutline
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material.icons.outlined.UploadFile
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -50,7 +48,6 @@ fun UpdatesScreen(
     statusMessage: String?,
     isOfflineError: Boolean,
     onCheckUpdates: () -> Unit,
-    onImportJsonFile: () -> Unit,
     onInstallRelease: (PromptPackRelease) -> Unit,
     onSkipRelease: (String) -> Unit,
     onRestoreSkipped: (String) -> Unit,
@@ -88,31 +85,21 @@ fun UpdatesScreen(
                     color = extras.mutedText
                 )
                 Spacer(Modifier.height(6.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                Button(
+                    onClick = onCheckUpdates,
+                    enabled = !isChecking
                 ) {
-                    Button(
-                        onClick = onCheckUpdates,
-                        enabled = !isChecking
-                    ) {
-                        if (isChecking) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(16.dp),
-                                strokeWidth = 2.dp,
-                                color = MaterialTheme.colorScheme.onPrimary
-                            )
-                        } else {
-                            Icon(Icons.Outlined.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
-                        }
-                        Spacer(Modifier.width(6.dp))
-                        Text(if (isChecking) "Checking..." else "Check updates")
+                    if (isChecking) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(16.dp),
+                            strokeWidth = 2.dp,
+                            color = MaterialTheme.colorScheme.onPrimary
+                        )
+                    } else {
+                        Icon(Icons.Outlined.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
                     }
-                    OutlinedButton(onClick = onImportJsonFile) {
-                        Icon(Icons.Outlined.UploadFile, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text("Import .json")
-                    }
+                    Spacer(Modifier.width(6.dp))
+                    Text(if (isChecking) "Checking..." else "Check updates")
                 }
             }
         }
