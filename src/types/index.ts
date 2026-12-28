@@ -55,7 +55,8 @@ export type AppRoute =
   | { page: 'login' }
   | { page: 'cards' }
   | { page: 'collections'; collectionId: string | null }
-  | { page: 'deleted' };
+  | { page: 'deleted' }
+  | { page: 'updates' };
 
 export interface ActiveCategoryFilter {
   side: Side;
@@ -118,3 +119,31 @@ export interface OtpStepResponse {
     refresh_token: string;
   };
 }
+
+export interface PromptPackRelease {
+  id: string;
+  version: string;
+  title: string;
+  releasedAt: string;
+  notes: string;
+  cardCount: number;
+  packUrl: string;
+  bundled?: boolean;
+}
+
+export interface ReleaseManifest {
+  manifestVersion: number;
+  updatedAt: string;
+  releases: PromptPackRelease[];
+}
+
+export interface InstalledReleaseRecord {
+  id: string;
+  version: string;
+  title: string;
+  importedAt: string;
+  addedCount: number;
+  skippedCount: number;
+  source: 'bundled' | 'online' | 'file';
+}
+

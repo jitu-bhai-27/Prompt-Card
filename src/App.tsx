@@ -8,8 +8,10 @@ import type {
   CollectionRecord,
   ImportMode,
   ImportPreviewRow,
+  InstalledReleaseRecord,
   LibraryState,
   PromptCard,
+  PromptPackRelease,
   SaveStatus,
   Side,
   SideFilter,
@@ -18,7 +20,10 @@ import type {
   UndoEntry,
   ViewMode,
 } from './types';
+import { IS_ANDROID_OFFLINE } from './config/appTarget';
 import { libraryService } from './services/libraryService';
+import { offlineDb } from './services/offlineDb';
+import { releaseService } from './services/releaseService';
 import {
   clearSessionMeta,
   loadSessionMeta,
@@ -95,7 +100,12 @@ import {
   softDeleteCardsInState,
 } from './features/trash/trashLogic';
 import { DeletedPage } from './features/trash/DeletedPage';
-import { SAMPLE_IMPORT_BACKUP } from './lib/seedData';
+import { UpdatesPage } from './features/releases/UpdatesPage';
+import {
+  getPendingReleaseCount,
+  mergeReleasePack,
+} from './features/releases/releaseLogic';
+import { SAMPLE_IMPORT_BACKUP, SEED_DATA } from './lib/seedData';
 
 const EMPTY_LIBRARY: LibraryState = {
   categories: [],
@@ -113,16 +123,31 @@ type ConfirmRequest =
   | { kind: 'logout-all' };
 
 export default function App() {
-  const isSupabaseConfigured = libraryService.isConfigured();
-  const [route, setRoute] = useState<AppRoute>(() => parseHashRoute(window.location.hash));
+  const isSupabaseConfigured = !IS_ANDROID_OFFLINE && libraryService.isConfigured();
+  const [route, setRoute] = useState<AppRoute>(() => {
+    const parsed = parseHashRoute(window.location.hash);
+    if (IS_ANDROID_OFFLINE && parsed.page === 'login') return { page: 'cards' };
+    return parsed;
+  });
   const [authLoading, setAuthLoading] = useState(isSupabaseConfigured);
   const [session, setSession] = useState<AuthSession | null>(null);
   const sessionMetaRef = useRef<SessionMeta | null>(null);
   const hasLoadedLibraryRef = useRef(false);
 
   const [library, setLibrary] = useState<LibraryState>(EMPTY_LIBRARY);
-  const [libraryLoading, setLibraryLoading] = useState(false);
+  const [libraryLoading, setLibraryLoading] = useState(IS_ANDROID_OFFLINE);
   const [loadError, setLoadError] = useState<string | null>(null);
+
+  // Offline Android optional releases state
+  const [availableReleases, setAvailableReleases] = useState<PromptPackRelease[]>([]);
+  const [releaseSourceMap, setReleaseSourceMap] = useState<Record<string, string>>({});
+  const [installedReleases, setInstalledReleases] = useState<InstalledReleaseRecord[]>([]);
+  const [dismissedReleaseIds, setDismissedReleaseIds] = useState<string[]>([]);
+  const [releasesLoading, setReleasesLoading] = useState(false);
+  const [releasesRemoteStatus, setReleasesRemoteStatus] = useState<'ok' | 'offline' | 'skipped'>('skipped');
+  const [releasesStatusMsg, setReleasesStatusMsg] = useState<string | null>(null);
+  const [releasesLastCheckedAt, setReleasesLastCheckedAt] = useState<string | null>(null);
+  const [installingReleaseId, setInstallingReleaseId] = useState<string | null>(null);
 
   const [saveStatus, setSaveStatus] = useState<SaveStatus>('idle');
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -171,7 +196,15 @@ export default function App() {
 
   // Hash routing sync
   useEffect(() => {
-    const onHash = () => setRoute(parseHashRoute(window.location.hash));
+    const onHash = () => {
+      const parsed = parseHashRoute(window.location.hash);
+      if (IS_ANDROID_OFFLINE && parsed.page === 'login') {
+        setRoute({ page: 'cards' });
+        navigateToRoute({ page: 'cards' }, true);
+        return;
+      }
+      setRoute(parsed);
+    };
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
@@ -385,9 +418,103 @@ export default function App() {
     void loadLibrary();
   }, [session, loadLibrary, route.page]);
 
-  // Keep encrypted browser cache synced with local edits while signed in
+  // Offline Android boot: load IndexedDB library, auto-seed base pack on first install ONLY, and check optional releases
   useEffect(() => {
-    if (!session || !hasLoadedLibraryRef.current) return;
+    if (!IS_ANDROID_OFFLINE) return;
+    let active = true;
+
+    const bootOffline = async () => {
+      setLibraryLoading(true);
+      setLoadError(null);
+      try {
+        const [storedLib, meta] = await Promise.all([
+          offlineDb.loadLibrary(),
+          offlineDb.loadMeta(),
+        ]);
+        if (!active) return;
+
+        let workingLib = storedLib;
+        let workingInstalled = meta.installedReleases;
+
+        if (!meta.initialized) {
+          let basePackText: string | null = null;
+          try {
+            basePackText = await releaseService.fetchBundledBasePackText();
+          } catch {
+            basePackText = null;
+          }
+          if (basePackText) {
+            const merged = mergeReleasePack(EMPTY_LIBRARY, basePackText);
+            if (!merged.error) {
+              workingLib = merged.nextState;
+              const rec: InstalledReleaseRecord = {
+                id: merged.packId || 'base-v1.0.0',
+                version: merged.packVersion || '1.0.0',
+                title: merged.packTitle || 'Starter Prompt Pack',
+                importedAt: new Date().toISOString(),
+                addedCount: merged.added,
+                skippedCount: merged.skipped,
+                source: 'bundled',
+              };
+              workingInstalled = [rec];
+              await offlineDb.saveInstalledReleases(workingInstalled);
+            } else {
+              workingLib = SEED_DATA;
+            }
+          } else {
+            workingLib = SEED_DATA;
+          }
+          await offlineDb.saveLibrary(workingLib);
+          await offlineDb.markInitialized();
+        }
+
+        if (!active) return;
+        hasLoadedLibraryRef.current = true;
+        setLibrary(workingLib);
+        setInstalledReleases(workingInstalled);
+        setDismissedReleaseIds(meta.dismissedReleaseIds);
+        if (route.page === 'login') {
+          setRoute({ page: 'cards' });
+          navigateToRoute({ page: 'cards' }, true);
+        }
+
+        // Load bundled releases list immediately (optional; never forced)
+        const bundledRes = await releaseService.loadAvailableReleases(false);
+        if (!active) return;
+        setAvailableReleases(bundledRes.releases);
+        setReleaseSourceMap(bundledRes.manifestSourceMap);
+        setReleasesLastCheckedAt(bundledRes.lastCheckedAt);
+      } catch (err) {
+        if (active) {
+          setLoadError(
+            err instanceof Error ? err.message : 'Could not open offline storage on this device.'
+          );
+        }
+      } finally {
+        if (active) setLibraryLoading(false);
+      }
+    };
+
+    void bootOffline();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Persist every local edit directly to IndexedDB in Android offline mode
+  useEffect(() => {
+    if (!IS_ANDROID_OFFLINE || !hasLoadedLibraryRef.current) return;
+    const timer = window.setTimeout(() => {
+      void offlineDb.saveLibrary(library).catch(() => {
+        showToast('Could not save changes to device storage.');
+      });
+    }, 80);
+    return () => window.clearTimeout(timer);
+  }, [library, showToast]);
+
+  // Keep encrypted browser cache synced with local edits while signed in (website mode)
+  useEffect(() => {
+    if (IS_ANDROID_OFFLINE || !session || !hasLoadedLibraryRef.current) return;
     const meta = sessionMetaRef.current ?? loadSessionMeta();
     if (!meta || meta.userId !== session.userId) return;
     if (isSessionMetaExpired(meta, session.userId)) return;
@@ -946,6 +1073,14 @@ export default function App() {
     );
     setLibrary(nextState);
     setIsImportOpen(false);
+    if (IS_ANDROID_OFFLINE) {
+      await offlineDb.saveLibrary(nextState);
+      setSaveStatus('saved');
+      showToast(
+        `Imported: ${added} added, ${updated} updated, ${skipped} skipped, ${collectionsImported} collections.`
+      );
+      return;
+    }
     const ok = await runMutation(async () => {
       await libraryService.syncFullLibrary(nextState, prevLib, mode === 'replace');
     });
@@ -957,6 +1092,147 @@ export default function App() {
       `Imported: ${added} added, ${updated} updated, ${skipped} skipped, ${collectionsImported} collections.`
     );
   };
+
+  // Optional JSON prompt pack release handlers (Android offline mode)
+  const pendingUpdatesCount = useMemo(
+    () =>
+      IS_ANDROID_OFFLINE
+        ? getPendingReleaseCount(availableReleases, installedReleases, dismissedReleaseIds)
+        : 0,
+    [availableReleases, installedReleases, dismissedReleaseIds]
+  );
+
+  const handleCheckForReleases = useCallback(async () => {
+    setReleasesLoading(true);
+    setReleasesStatusMsg(null);
+    try {
+      const res = await releaseService.loadAvailableReleases(true);
+      setAvailableReleases(res.releases);
+      setReleaseSourceMap(res.manifestSourceMap);
+      setReleasesRemoteStatus(res.remoteStatus);
+      setReleasesLastCheckedAt(res.lastCheckedAt);
+      if (res.remoteStatus === 'ok') {
+        const pending = getPendingReleaseCount(
+          res.releases,
+          installedReleases,
+          dismissedReleaseIds
+        );
+        setReleasesStatusMsg(
+          pending > 0
+            ? `Found ${pending} optional ${pending === 1 ? 'pack' : 'packs'} ready to add.`
+            : 'Checked successfully — you have the latest release list.'
+        );
+      } else if (res.error) {
+        setReleasesStatusMsg(res.error);
+      }
+    } finally {
+      setReleasesLoading(false);
+    }
+  }, [installedReleases, dismissedReleaseIds]);
+
+  const handleInstallRelease = useCallback(
+    async (release: PromptPackRelease) => {
+      setInstallingReleaseId(release.id);
+      try {
+        const sourceUrl = releaseSourceMap[release.id] || './packs/releases.json';
+        const rawJson = await releaseService.fetchPackJson(release, sourceUrl);
+        const merged = mergeReleasePack(library, rawJson);
+        if (merged.error) {
+          showToast(`Could not add pack: ${merged.error}`);
+          return;
+        }
+        await offlineDb.saveLibrary(merged.nextState);
+        setLibrary(merged.nextState);
+
+        const rec: InstalledReleaseRecord = {
+          id: release.id,
+          version: release.version,
+          title: release.title,
+          importedAt: new Date().toISOString(),
+          addedCount: merged.added,
+          skippedCount: merged.skipped,
+          source: release.bundled ? 'bundled' : 'online',
+        };
+        const nextInstalled = [
+          rec,
+          ...installedReleases.filter((item) => item.id !== release.id),
+        ];
+        setInstalledReleases(nextInstalled);
+        await offlineDb.saveInstalledReleases(nextInstalled);
+
+        const nextDismissed = dismissedReleaseIds.filter((id) => id !== release.id);
+        if (nextDismissed.length !== dismissedReleaseIds.length) {
+          setDismissedReleaseIds(nextDismissed);
+          await offlineDb.saveDismissedReleaseIds(nextDismissed);
+        }
+
+        showToast(
+          merged.added > 0
+            ? `Added ${merged.added} new ${merged.added === 1 ? 'card' : 'cards'} from ${release.title}.`
+            : `${release.title} is already in your library (${merged.skipped} skipped).`
+        );
+      } catch (err) {
+        showToast(
+          err instanceof Error
+            ? `Could not download pack: ${err.message}`
+            : 'Could not download pack. Check internet or import JSON file offline.'
+        );
+      } finally {
+        setInstallingReleaseId(null);
+      }
+    },
+    [library, releaseSourceMap, installedReleases, dismissedReleaseIds, showToast]
+  );
+
+  const handleDismissRelease = useCallback(
+    async (releaseId: string) => {
+      const next = Array.from(new Set([...dismissedReleaseIds, releaseId]));
+      setDismissedReleaseIds(next);
+      await offlineDb.saveDismissedReleaseIds(next);
+      showToast('Pack skipped. You can restore it anytime under New Releases.');
+    },
+    [dismissedReleaseIds, showToast]
+  );
+
+  const handleRestoreDismissedReleases = useCallback(async () => {
+    setDismissedReleaseIds([]);
+    await offlineDb.saveDismissedReleaseIds([]);
+  }, []);
+
+  const handleImportReleaseFile = useCallback(
+    async (file: File) => {
+      try {
+        const text = await file.text();
+        const merged = mergeReleasePack(library, text);
+        if (merged.error) {
+          showToast(`Invalid JSON file: ${merged.error}`);
+          return;
+        }
+        await offlineDb.saveLibrary(merged.nextState);
+        setLibrary(merged.nextState);
+
+        const rec: InstalledReleaseRecord = {
+          id: merged.packId || `file-${Date.now()}`,
+          version: merged.packVersion || 'custom',
+          title: merged.packTitle || file.name,
+          importedAt: new Date().toISOString(),
+          addedCount: merged.added,
+          skippedCount: merged.skipped,
+          source: 'file',
+        };
+        const nextInstalled = [rec, ...installedReleases.filter((item) => item.id !== rec.id)];
+        setInstalledReleases(nextInstalled);
+        await offlineDb.saveInstalledReleases(nextInstalled);
+
+        showToast(
+          `Imported ${merged.added} new ${merged.added === 1 ? 'card' : 'cards'} (${merged.skipped} already existed).`
+        );
+      } catch {
+        showToast('Could not read the selected JSON file.');
+      }
+    },
+    [library, installedReleases, showToast]
+  );
 
   const markBackupDone = async () => {
     const iso = new Date().toISOString();
@@ -1017,24 +1293,7 @@ export default function App() {
       ? collectionCardIds.length
       : visibleCards.length;
 
-  return (
-    <ErrorBoundary fallbackTitle="Prompt Card encountered an error">
-      <AuthGate
-        loading={authLoading}
-        session={session}
-        onAuthenticated={() => {
-          void (async () => {
-            const s = await libraryService.getSession();
-            if (!s) return;
-            await clearSecureLibraryCache();
-            const fresh = createSessionMeta(s.userId, Date.now(), s.expiresAt);
-            sessionMetaRef.current = fresh;
-            saveSessionMeta(fresh);
-            setSession(s);
-            navigateToRoute({ page: 'cards' }, true);
-          })();
-        }}
-      >
+  const appShell = (
         <div className="min-h-screen bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface flex flex-col">
           <TopBar
             route={route}
@@ -1054,6 +1313,9 @@ export default function App() {
             onRetrySave={handleRetrySave}
             onLogout={() => void handleLogout()}
             onLogoutAllDevices={() => setConfirmRequest({ kind: 'logout-all' })}
+            isOfflineMode={IS_ANDROID_OFFLINE}
+            pendingUpdatesCount={pendingUpdatesCount}
+            onOpenUpdates={() => handleNavigate({ page: 'updates' })}
           />
 
           <div className="flex flex-1 min-h-0">
@@ -1085,6 +1347,8 @@ export default function App() {
               isMobileDrawerOpen={isMobileDrawerOpen}
               onCloseMobileDrawer={() => setIsMobileDrawerOpen(false)}
               desktopOpen={desktopSidebarOpen}
+              isOfflineMode={IS_ANDROID_OFFLINE}
+              pendingUpdatesCount={pendingUpdatesCount}
             />
 
             <main
@@ -1186,6 +1450,26 @@ export default function App() {
                   onGoToCards={() => handleNavigate({ page: 'cards' })}
                 />
               )}
+
+              {IS_ANDROID_OFFLINE && route.page === 'updates' && (
+                <UpdatesPage
+                  releases={availableReleases}
+                  installedReleases={installedReleases}
+                  dismissedIds={dismissedReleaseIds}
+                  loading={releasesLoading}
+                  remoteStatus={releasesRemoteStatus}
+                  statusMessage={releasesStatusMsg}
+                  lastCheckedAt={releasesLastCheckedAt}
+                  installingReleaseId={installingReleaseId}
+                  totalCards={activeCards.length}
+                  onCheckForUpdates={() => void handleCheckForReleases()}
+                  onInstallRelease={(rel) => void handleInstallRelease(rel)}
+                  onDismissRelease={(id) => void handleDismissRelease(id)}
+                  onRestoreDismissed={() => void handleRestoreDismissedReleases()}
+                  onImportJsonFile={(file) => void handleImportReleaseFile(file)}
+                  onGoToCards={() => handleNavigate({ page: 'cards' })}
+                />
+              )}
             </main>
 
             {isPreviewOpen && selectedIds.length > 0 && (
@@ -1206,7 +1490,7 @@ export default function App() {
             )}
           </div>
 
-          {route.page !== 'deleted' && (
+          {route.page !== 'deleted' && route.page !== 'updates' && (
             <SelectionBar
               selectedCount={selectedIds.length}
               visibleCount={contextVisibleCount}
@@ -1471,11 +1755,38 @@ export default function App() {
                   : undefined
               }
               onDismiss={dismissToast}
-              hasSelectionBar={selectedIds.length > 0 && route.page !== 'deleted'}
+              hasSelectionBar={
+                selectedIds.length > 0 && route.page !== 'deleted' && route.page !== 'updates'
+              }
             />
           )}
         </div>
-      </AuthGate>
+  );
+
+  return (
+    <ErrorBoundary fallbackTitle="Prompt Card encountered an error">
+      {IS_ANDROID_OFFLINE ? (
+        appShell
+      ) : (
+        <AuthGate
+          loading={authLoading}
+          session={session}
+          onAuthenticated={() => {
+            void (async () => {
+              const s = await libraryService.getSession();
+              if (!s) return;
+              await clearSecureLibraryCache();
+              const fresh = createSessionMeta(s.userId, Date.now(), s.expiresAt);
+              sessionMetaRef.current = fresh;
+              saveSessionMeta(fresh);
+              setSession(s);
+              navigateToRoute({ page: 'cards' }, true);
+            })();
+          }}
+        >
+          {appShell}
+        </AuthGate>
+      )}
     </ErrorBoundary>
   );
 }

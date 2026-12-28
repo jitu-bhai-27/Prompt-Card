@@ -3,6 +3,7 @@ import {
   LogOut,
   Menu,
   Moon,
+  PackagePlus,
   PanelLeft,
   Plus,
   Search,
@@ -36,6 +37,9 @@ interface TopBarProps {
   onRetrySave?: () => void;
   onLogout: () => void;
   onLogoutAllDevices: () => void;
+  isOfflineMode?: boolean;
+  pendingUpdatesCount?: number;
+  onOpenUpdates?: () => void;
 }
 
 export function TopBar({
@@ -56,6 +60,9 @@ export function TopBar({
   onRetrySave,
   onLogout,
   onLogoutAllDevices,
+  isOfflineMode = false,
+  pendingUpdatesCount = 0,
+  onOpenUpdates,
 }: TopBarProps) {
   const isCardsPage = route.page === 'cards';
 
@@ -64,7 +71,11 @@ export function TopBar({
       ? 'Collections'
       : route.page === 'deleted'
         ? 'Deleted (30-day Trash)'
-        : COPY.appSubtitle;
+        : route.page === 'updates'
+          ? 'New Releases'
+          : isOfflineMode
+            ? 'Offline prompt library'
+            : COPY.appSubtitle;
 
   return (
     <header className="sticky top-0 z-30 bg-light-surface-container-lowest dark:bg-dark-surface-container-low border-b border-light-outline-variant dark:border-dark-outline-variant px-3 sm:px-4 lg:px-6 py-2 safe-top">
@@ -232,20 +243,35 @@ export function TopBar({
                 icon: <Download className="w-4 h-4" aria-hidden="true" />,
                 onSelect: onOpenExport,
               },
-              {
-                id: 'logout',
-                label: COPY.logout,
-                icon: <LogOut className="w-4 h-4" aria-hidden="true" />,
-                dividerBefore: true,
-                onSelect: onLogout,
-              },
-              {
-                id: 'logout-all',
-                label: COPY.logoutAllDevices,
-                icon: <ShieldOff className="w-4 h-4" aria-hidden="true" />,
-                danger: true,
-                onSelect: onLogoutAllDevices,
-              },
+              ...(isOfflineMode && onOpenUpdates
+                ? [
+                    {
+                      id: 'updates',
+                      label:
+                        pendingUpdatesCount > 0
+                          ? `New releases (${pendingUpdatesCount})`
+                          : 'New releases',
+                      icon: <PackagePlus className="w-4 h-4" aria-hidden="true" />,
+                      dividerBefore: true,
+                      onSelect: onOpenUpdates,
+                    },
+                  ]
+                : [
+                    {
+                      id: 'logout',
+                      label: COPY.logout,
+                      icon: <LogOut className="w-4 h-4" aria-hidden="true" />,
+                      dividerBefore: true,
+                      onSelect: onLogout,
+                    },
+                    {
+                      id: 'logout-all',
+                      label: COPY.logoutAllDevices,
+                      icon: <ShieldOff className="w-4 h-4" aria-hidden="true" />,
+                      danger: true,
+                      onSelect: onLogoutAllDevices,
+                    },
+                  ]),
             ]}
           />
 

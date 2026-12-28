@@ -5,6 +5,7 @@ import {
   GripVertical,
   Layers,
   LogOut,
+  PackagePlus,
   Plus,
   ShieldOff,
   Trash2,
@@ -47,6 +48,8 @@ interface SidebarProps {
   isMobileDrawerOpen: boolean;
   onCloseMobileDrawer: () => void;
   desktopOpen: boolean;
+  isOfflineMode?: boolean;
+  pendingUpdatesCount?: number;
 }
 
 export function Sidebar({
@@ -68,6 +71,8 @@ export function Sidebar({
   isMobileDrawerOpen,
   onCloseMobileDrawer,
   desktopOpen,
+  isOfflineMode = false,
+  pendingUpdatesCount = 0,
 }: SidebarProps) {
   const [dragOverTarget, setDragOverTarget] = useState<string | null>(null);
   const [draggingCategory, setDraggingCategory] = useState<{
@@ -450,8 +455,37 @@ export function Sidebar({
           })}
         </section>
 
-        {/* Scrollable Deleted (Trash) + Account & Logout Footer */}
+        {/* Scrollable New Releases (offline app) + Deleted (Trash) + Footer */}
         <div className="pt-3 border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60 flex flex-col gap-2 shrink-0 pb-4 safe-bottom">
+          {isOfflineMode && (
+            <button
+              type="button"
+              onClick={() => {
+                onNavigate({ page: 'updates' });
+                if (inDrawer) onCloseMobileDrawer();
+              }}
+              aria-current={route.page === 'updates' ? 'page' : undefined}
+              className={`w-full flex items-center justify-between gap-2 px-2.5 min-h-[42px] rounded-md text-[13px] font-semibold transition-colors ${
+                route.page === 'updates'
+                  ? 'bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container'
+                  : 'text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container'
+              }`}
+            >
+              <span className="flex items-center gap-2 min-w-0">
+                <PackagePlus className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span className="truncate">New releases</span>
+              </span>
+              {pendingUpdatesCount > 0 && (
+                <span
+                  data-testid="sidebar-updates-badge"
+                  className="inline-flex items-center justify-center min-w-[22px] h-5 px-1.5 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-[11px] font-bold font-mono tabular-nums"
+                >
+                  {pendingUpdatesCount}
+                </span>
+              )}
+            </button>
+          )}
+
           <button
             type="button"
             onClick={() => {
@@ -472,40 +506,48 @@ export function Sidebar({
             <span className={THEME_CLASSES.countCell}>{deletedCount}</span>
           </button>
 
-          <div className="pt-2 border-t border-light-outline-variant/40 dark:border-dark-outline-variant/40 flex flex-col gap-1.5">
-            <p
-              className="px-2 text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant truncate"
-              title={userEmail}
-            >
-              {userEmail}
-            </p>
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => {
-                  onCloseMobileDrawer();
-                  onLogout();
-                }}
-                className="flex-1 inline-flex items-center justify-center gap-1.5 min-h-[40px] px-2 rounded border border-light-outline-variant dark:border-dark-outline-variant text-[12px] font-semibold text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container"
-              >
-                <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
-                {COPY.logout}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  onCloseMobileDrawer();
-                  onLogoutAllDevices();
-                }}
-                title={COPY.logoutAllDevices}
-                aria-label={COPY.logoutAllDevices}
-                className="inline-flex items-center justify-center gap-1 min-h-[40px] px-2.5 rounded border border-light-outline-variant dark:border-dark-outline-variant text-[12px] font-semibold text-light-error dark:text-dark-error hover:bg-light-error-container/30"
-              >
-                <ShieldOff className="w-3.5 h-3.5" aria-hidden="true" />
-                All
-              </button>
+          {isOfflineMode ? (
+            <div className="pt-2 border-t border-light-outline-variant/40 dark:border-dark-outline-variant/40 px-2">
+              <p className="text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                Offline library &bull; Saved on device
+              </p>
             </div>
-          </div>
+          ) : (
+            <div className="pt-2 border-t border-light-outline-variant/40 dark:border-dark-outline-variant/40 flex flex-col gap-1.5">
+              <p
+                className="px-2 text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant truncate"
+                title={userEmail}
+              >
+                {userEmail}
+              </p>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    onCloseMobileDrawer();
+                    onLogout();
+                  }}
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 min-h-[40px] px-2 rounded border border-light-outline-variant dark:border-dark-outline-variant text-[12px] font-semibold text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container"
+                >
+                  <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
+                  {COPY.logout}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onCloseMobileDrawer();
+                    onLogoutAllDevices();
+                  }}
+                  title={COPY.logoutAllDevices}
+                  aria-label={COPY.logoutAllDevices}
+                  className="inline-flex items-center justify-center gap-1 min-h-[40px] px-2.5 rounded border border-light-outline-variant dark:border-dark-outline-variant text-[12px] font-semibold text-light-error dark:text-dark-error hover:bg-light-error-container/30"
+                >
+                  <ShieldOff className="w-3.5 h-3.5" aria-hidden="true" />
+                  All
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>
@@ -517,7 +559,7 @@ export function Sidebar({
       {desktopOpen && (
         <aside
           aria-label="Library navigation"
-          className="hidden md:flex flex-col w-64 shrink-0 border-r border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-4 sticky top-[61px] h-[calc(100vh-61px)]"
+          className="hidden md:flex flex-col w-56 lg:w-64 shrink-0 border-r border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-3.5 lg:p-4 sticky top-[61px] h-[calc(100vh-61px)]"
         >
           {renderContent(false)}
         </aside>

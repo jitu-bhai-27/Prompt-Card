@@ -261,14 +261,14 @@ export function CardItem({
         )}
       </div>
 
-      <footer className="flex flex-wrap items-center justify-between gap-2 pt-1 pl-9">
-        <div className="flex flex-wrap items-center gap-1.5">
+      <footer className="flex items-center justify-between gap-1.5 pt-1 pl-9">
+        <div className="flex flex-wrap items-center gap-1 min-w-0">
           <SideBadge side={card.side} />
           <TypeBadge type={card.type} />
         </div>
         {canDrag && (
           <GripVertical
-            className="w-[18px] h-[18px] text-light-on-surface-variant dark:text-dark-on-surface-variant cursor-grab"
+            className="w-[18px] h-[18px] shrink-0 text-light-on-surface-variant dark:text-dark-on-surface-variant cursor-grab"
             aria-hidden="true"
           />
         )}

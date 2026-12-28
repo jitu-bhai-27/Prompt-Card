@@ -126,3 +126,38 @@ supabase/
   Clear your test row in SQL Editor: `DELETE FROM public.auth_rate_limits;`
 - **Need to verify tests locally:**
   Run `npm run lint`, `npm run build`, and `npx tsx --test src/lib/tests/*.test.ts`.
+
+---
+
+## Android Play Store App (Offline, No Sign-In, Optional JSON Updates)
+
+This repository builds **two separate targets** from the exact same UI and features:
+
+- **Website (`npm run build`)**: Supabase Email OTP login + cloud library on GitHub Pages.
+- **Android App (`npm run build:android`)**: 100% offline IndexedDB storage, **no sign-in screen**, phone & tablet responsive layouts, and an optional **New Releases** pack updater.
+
+### 1. Update Your Initial 1,000+ Bundled Cards
+Replace `public/packs/base-pack.json` with your exported Prompt Card JSON backup (keeping `"packId": "base-v1.0.0"` and `"version": 1`). On a user's first app install, these cards load straight into offline storage automatically.
+
+### 2. Publish Future Optional Packs (e.g. +500 Cards)
+1. Save the new cards as `public/packs/pack-v1.2.0.json` (same JSON backup format).
+2. Add an entry for it inside `public/packs/releases.json`:
+   ```json
+   {
+     "id": "expansion-v1.2.0",
+     "version": "1.2.0",
+     "title": "New 500 Prompts Pack",
+     "releasedAt": "2027-02-01",
+     "notes": "Short description of what was added.",
+     "cardCount": 500,
+     "packUrl": "./pack-v1.2.0.json"
+   }
+   ```
+3. Push to GitHub `main` — GitHub Pages automatically serves the updated JSON at `https://jitu-bhai-27.github.io/Prompt-Card/packs/releases.json`.
+4. Existing app users see a subtle badge on **New Releases** and can choose to tap **Add pack** (never forced; never overwrites their edited cards, custom cards, collections, or deleted items). Users without internet can also tap **Import JSON pack** to pick a `.json` file directly.
+
+### 3. Build APK / Play Store AAB via GitHub Actions
+1. Open GitHub **Actions → Build Android App (APK / AAB) → Run workflow**.
+2. Choose `debug-apk` to install and test on your phone/tablet, or `release-aab` for Google Play Console upload.
+3. For signed Play Store uploads, add these 4 Repository **Secrets** (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`) before running `release-aab`.
+

@@ -19,6 +19,7 @@ import { normalizeCollections } from '../features/collections/collectionLogic';
 import { purgeExpiredTrash } from '../features/trash/trashLogic';
 import { loadLocalLastBackupAt, saveLocalLastBackupAt } from './preferences';
 import { collectAllPages } from './pagination';
+import { IS_ANDROID_OFFLINE } from '../config/appTarget';
 
 const CHUNK_SIZE = 200;
 
@@ -95,6 +96,7 @@ function mapSession(
  */
 export const libraryService = {
   isConfigured(): boolean {
+    if (IS_ANDROID_OFFLINE) return false;
     return isSupabaseConfigured;
   },
 
@@ -285,6 +287,7 @@ export const libraryService = {
   },
 
   async upsertCard(card: PromptCard): Promise<void> {
+    if (IS_ANDROID_OFFLINE) return;
     const client = requireClient();
     const { error } = await client.from('cards').upsert({
       id: card.id,
@@ -303,6 +306,7 @@ export const libraryService = {
   },
 
   async upsertCards(cards: PromptCard[]): Promise<void> {
+    if (IS_ANDROID_OFFLINE) return;
     if (cards.length === 0) return;
     const client = requireClient();
     const nowIso = new Date().toISOString();
@@ -327,6 +331,7 @@ export const libraryService = {
   },
 
   async softDeleteCards(cardIds: string[], deletedAtIso: string): Promise<void> {
+    if (IS_ANDROID_OFFLINE) return;
     if (cardIds.length === 0) return;
     const client = requireClient();
     for (const chunk of chunkArray(cardIds)) {
@@ -344,6 +349,7 @@ export const libraryService = {
   },
 
   async deleteCardsForever(cardIds: string[]): Promise<void> {
+    if (IS_ANDROID_OFFLINE) return;
     if (cardIds.length === 0) return;
     const client = requireClient();
     for (const chunk of chunkArray(cardIds)) {
@@ -353,12 +359,14 @@ export const libraryService = {
   },
 
   async emptyTrash(): Promise<void> {
+    if (IS_ANDROID_OFFLINE) return;
     const client = requireClient();
     const { error } = await client.from('cards').delete().not('deleted_at', 'is', null);
     if (error) throw new Error(error.message);
   },
 
   async syncCategories(categories: CategoryRecord[], previous: CategoryRecord[]): Promise<void> {
+    if (IS_ANDROID_OFFLINE) return;
     const client = requireClient();
     const nowIso = new Date().toISOString();
 
@@ -389,6 +397,7 @@ export const libraryService = {
   },
 
   async upsertCollection(collection: CollectionRecord): Promise<void> {
+    if (IS_ANDROID_OFFLINE) return;
     const client = requireClient();
     const { error } = await client.from('collections').upsert({
       id: collection.id,
@@ -401,12 +410,14 @@ export const libraryService = {
   },
 
   async deleteCollection(collectionId: string): Promise<void> {
+    if (IS_ANDROID_OFFLINE) return;
     const client = requireClient();
     const { error } = await client.from('collections').delete().eq('id', collectionId);
     if (error) throw new Error(error.message);
   },
 
   async setCardCollections(cardId: string, collectionIds: string[]): Promise<void> {
+    if (IS_ANDROID_OFFLINE) return;
     const client = requireClient();
     const { error: delErr } = await client
       .from('collection_cards')
@@ -423,6 +434,7 @@ export const libraryService = {
   },
 
   async addCardsToCollections(cardIds: string[], collectionIds: string[]): Promise<void> {
+    if (IS_ANDROID_OFFLINE) return;
     if (cardIds.length === 0 || collectionIds.length === 0) return;
     const client = requireClient();
     const rows: { collection_id: string; card_id: string }[] = [];
@@ -440,6 +452,7 @@ export const libraryService = {
   },
 
   async removeCardFromCollection(cardId: string, collectionId: string): Promise<void> {
+    if (IS_ANDROID_OFFLINE) return;
     const client = requireClient();
     const { error } = await client
       .from('collection_cards')
@@ -453,6 +466,7 @@ export const libraryService = {
    * Persists a full library state after bulk import (merge or replace).
    */
   async syncFullLibrary(nextState: LibraryState, previousState: LibraryState, replaceAll: boolean): Promise<void> {
+    if (IS_ANDROID_OFFLINE) return;
     const client = requireClient();
 
     if (replaceAll) {
@@ -509,7 +523,7 @@ export const libraryService = {
 
   async recordBackupTimestamp(iso: string): Promise<void> {
     saveLocalLastBackupAt(iso);
-    if (!supabase) return;
+    if (IS_ANDROID_OFFLINE || !supabase) return;
     const { error } = await supabase.from('library_meta').upsert({
       key: 'last_backup_at',
       value: iso,

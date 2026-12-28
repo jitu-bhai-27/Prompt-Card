@@ -11,6 +11,9 @@ export function parseHashRoute(hash: string): AppRoute {
   if (clean === '/deleted' || clean === '/trash') {
     return { page: 'deleted' };
   }
+  if (clean === '/updates' || clean === '/releases') {
+    return { page: 'updates' };
+  }
   if (clean === '/collections') {
     return { page: 'collections', collectionId: null };
   }
@@ -28,6 +31,8 @@ export function buildHashRoute(route: AppRoute): string {
       return '#/login';
     case 'deleted':
       return '#/deleted';
+    case 'updates':
+      return '#/updates';
     case 'collections':
       return route.collectionId
         ? `#/collections/${encodeURIComponent(route.collectionId)}`
