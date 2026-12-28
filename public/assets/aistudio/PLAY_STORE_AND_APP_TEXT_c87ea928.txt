@@ -1,0 +1,41 @@
+=== APP: Settings > About (paste in app) ===
+Prompt Cards
+Version 1.0.0
+Developer: DEVELOPER_NAME
+Privacy Policy  -> https://GITHUB_USERNAME.github.io/LEGAL_REPO/privacy.html
+Terms of Use    -> https://GITHUB_USERNAME.github.io/LEGAL_REPO/terms.html
+Support         -> CONTACT_EMAIL
+Open-source licences
+
+=== APP: short privacy note ===
+Your cards stay on your device. No account, no ads, no tracking. Internet is used only to get card packs.
+
+=== APP: Open-source licences ===
+This app uses AndroidX (including Jetpack Compose and Room), Kotlin, kotlinx.coroutines and kotlinx.serialization, licensed under the Apache License 2.0.
+https://www.apache.org/licenses/LICENSE-2.0
+
+=== PLAY: App name ===
+Prompt Cards
+
+=== PLAY: Short description ===
+Save, organise and combine your AI prompts. Works offline.
+
+=== PLAY: Full description ===
+Prompt Cards keeps your AI prompts in one tidy place.
+
+- Create cards with a title, prompt and effect
+- Organise them in categories, sub-categories and collections
+- Search quickly
+- Select cards and combine their prompts into one
+- Copy, share or save as a Markdown file
+- Import and export JSON backups
+- Download new card packs when you want
+
+No account. No ads. Your cards stay on your device. Internet is needed only for pack updates.
+
+=== PLAY: App content answers ===
+Ads: No
+App access: All features available without login
+Data safety: No data collected or shared
+Target audience: 13 and over (pick the age groups that are true for you)
+Content rating: answer the questionnaire honestly (utility/productivity)

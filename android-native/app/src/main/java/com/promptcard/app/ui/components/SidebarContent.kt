@@ -28,6 +28,7 @@ import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.FolderCopy
 import androidx.compose.material.icons.outlined.GridView
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material.icons.outlined.NewReleases
 import androidx.compose.material.icons.outlined.Settings
@@ -339,7 +340,7 @@ fun SidebarContent(
 
         HorizontalDivider(color = extras.cardBorder.copy(alpha = 0.7f))
 
-        // Quick backup/import tools
+        // Quick backup/import/about tools
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -357,6 +358,12 @@ fun SidebarContent(
                 icon = Icons.Outlined.UploadFile,
                 selected = false,
                 onClick = onImportJson
+            )
+            NavItemRow(
+                label = "About & Support",
+                icon = Icons.Outlined.Info,
+                selected = state.activePage == AppPage.ABOUT,
+                onClick = { onSelectPage(AppPage.ABOUT) }
             )
         }
 

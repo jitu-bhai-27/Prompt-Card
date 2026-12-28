@@ -1,0 +1,54 @@
+=== STANDALONE PUBLIC WEBSITE URLS (new GitHub repo: Prompt-Card-Legal) ===
+Home Page       -> https://jitu-bhai-27.github.io/Prompt-Card-Legal/index.html
+Support Page    -> https://jitu-bhai-27.github.io/Prompt-Card-Legal/support.html
+Privacy Policy  -> https://jitu-bhai-27.github.io/Prompt-Card-Legal/privacy.html
+Terms of Use    -> https://jitu-bhai-27.github.io/Prompt-Card-Legal/terms.html
+Support Link    -> https://justathanks.com/@jksdeveloper
+
+Note: If you choose a different repository name instead of `Prompt-Card-Legal`,
+replace `Prompt-Card-Legal` in the URLs above AND in `SITE_BASE_URL` inside:
+android-native/app/src/main/java/com/promptcard/app/ui/screens/AboutSupportScreen.kt
+
+=== APP: About & Support ===
+Prompt Cards
+Version 1.0.0
+Developer: JKS DEVELOPER
+Support Email: contact.jksdeveloper@gmail.com
+Support Page: justathanks/@jksdeveloper
+Privacy Policy -> https://jitu-bhai-27.github.io/Prompt-Card-Legal/privacy.html
+Terms of Use   -> https://jitu-bhai-27.github.io/Prompt-Card-Legal/terms.html
+
+=== APP: short privacy note ===
+Your cards stay on your device. No account, no ads, no tracking. Internet is used only to get card packs.
+
+=== APP: Open-source licences ===
+This app uses AndroidX (including Jetpack Compose and Room), Kotlin, kotlinx.coroutines and kotlinx.serialization, licensed under the Apache License 2.0.
+https://www.apache.org/licenses/LICENSE-2.0
+
+=== PLAY: App name ===
+Prompt Cards
+
+=== PLAY: Short description ===
+Save, organise and combine your AI prompts. Works offline.
+
+=== PLAY: Full description ===
+Prompt Cards keeps your AI prompts in one tidy place.
+
+- Create cards with a title, prompt and effect
+- Organise them in categories, sub-categories and collections
+- Search instantly with ranked offline full-text search
+- Select cards and combine their prompts into one
+- Copy or share combined prompts in one tap
+- Import and export JSON backups (all, selected, category or sub-category)
+- Download optional new card packs whenever you want
+
+No account. No ads. Your cards stay on your device. Internet is needed only for pack updates.
+
+=== PLAY: App content answers ===
+Ads: No
+App access: All features available without login
+Data safety: No data collected or shared
+Target audience: 13 and over (select the age groups that apply)
+Content rating: Utility / Productivity
+Support email: contact.jksdeveloper@gmail.com
+Privacy policy URL: https://jitu-bhai-27.github.io/Prompt-Card-Legal/privacy.html

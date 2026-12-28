@@ -117,6 +117,7 @@ import com.promptcard.app.ui.components.ManageCategoriesDialog
 import com.promptcard.app.ui.components.MoveCardsDialog
 import com.promptcard.app.ui.components.SaveToCollectionDialog
 import com.promptcard.app.ui.components.SidebarContent
+import com.promptcard.app.ui.screens.AboutSupportScreen
 import com.promptcard.app.ui.screens.CollectionsScreen
 import com.promptcard.app.ui.screens.DeletedScreen
 import com.promptcard.app.ui.screens.UpdatesScreen
@@ -244,6 +245,7 @@ fun MainScreen(
                     AppPage.COLLECTIONS -> "Collections"
                     AppPage.DELETED -> "Deleted"
                     AppPage.UPDATES -> "New Releases"
+                    AppPage.ABOUT -> "About & Support"
                     AppPage.CARDS -> when {
                         state.activeCollection != null -> state.activeCollection!!.title
                         state.activeCategoryFilter != null -> {
@@ -381,6 +383,10 @@ fun MainScreen(
                             onSkipRelease = { viewModel.dismissRelease(it) },
                             onRestoreSkipped = { viewModel.restoreDismissedRelease(it) },
                             onToggleShowDismissed = { viewModel.toggleShowDismissedReleases() }
+                        )
+
+                        AppPage.ABOUT -> AboutSupportScreen(
+                            onNotify = viewModel::notifyMessage
                         )
 
                         AppPage.CARDS -> CardsWorkspace(

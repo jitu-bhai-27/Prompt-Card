@@ -33,7 +33,7 @@ enum class CardType(val value: String, val label: String) {
 enum class SideFilter { ALL, FRONTEND, BACKEND }
 enum class TypeFilter { ALL, DEFAULT, ON_DEMAND, OPTIONAL }
 enum class ViewMode { GRID, LIST }
-enum class AppPage { CARDS, COLLECTIONS, DELETED, UPDATES }
+enum class AppPage { CARDS, COLLECTIONS, DELETED, UPDATES, ABOUT }
 enum class ImportMode { MERGE_SKIP, MERGE_UPDATE, REPLACE }
 
 data class ActiveCategoryFilter(
