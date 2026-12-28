@@ -33,8 +33,19 @@ jobs:
           distribution: temurin
           java-version: 21
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Setup Android SDK (API 37 for Capacitor 9)
+        run: |
+          SDK_DIR="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          echo "ANDROID_HOME=${SDK_DIR}" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=${SDK_DIR}" >> "$GITHUB_ENV"
+          SDKMANAGER=$(command -v sdkmanager || ls "${SDK_DIR}"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | sort -V | tail -n 1)
+          echo "Using sdkmanager: ${SDKMANAGER}"
+          yes | "${SDKMANAGER}" --licenses > /dev/null || true
+          "${SDKMANAGER}" --install "platform-tools" "platforms;android-37.0" "build-tools;37.0.0" || \
+            "${SDKMANAGER}" --install "platform-tools" "platforms;android-37" "build-tools;37.0.0"
+          if [ -d "${SDK_DIR}/platforms/android-37.0" ] && [ ! -e "${SDK_DIR}/platforms/android-37" ]; then
+            ln -s "${SDK_DIR}/platforms/android-37.0" "${SDK_DIR}/platforms/android-37"
+          fi
 
       - name: Install npm dependencies
         run: npm install
@@ -52,11 +63,12 @@ jobs:
             npx cap add android
           fi
           npx cap sync android
+          chmod +x android/gradlew
 
       - name: Build Debug APK
         if: ${{ github.event.inputs.build_type != 'release-aab' }}
         working-directory: android
-        run: ./gradlew assembleDebug
+        run: ./gradlew assembleDebug --no-daemon
 
       - name: Upload Debug APK
         if: ${{ github.event.inputs.build_type != 'release-aab' }}
@@ -76,10 +88,10 @@ jobs:
         run: |
           if [ -z "$ANDROID_KEYSTORE_BASE64" ] || [ -z "$ANDROID_KEYSTORE_PASSWORD" ] || [ -z "$ANDROID_KEY_ALIAS" ] || [ -z "$ANDROID_KEY_PASSWORD" ]; then
             echo "Building unsigned AAB because signing secrets are not set yet."
-            ./gradlew bundleRelease
+            ./gradlew bundleRelease --no-daemon
           else
             echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > app/upload-keystore.jks
-            ./gradlew bundleRelease \
+            ./gradlew bundleRelease --no-daemon \
               -Pandroid.injected.signing.store.file="$(pwd)/app/upload-keystore.jks" \
               -Pandroid.injected.signing.store.password="$ANDROID_KEYSTORE_PASSWORD" \
               -Pandroid.injected.signing.key.alias="$ANDROID_KEY_ALIAS" \
