@@ -10,6 +10,7 @@ on:
         type: choice
         options:
           - debug-apk
+          - release-apk
           - release-aab
 
 jobs:
@@ -55,36 +56,50 @@ jobs:
           gradle-version: "8.11.1"
           cache-disabled: false
 
-      - name: Build Debug APK
-        if: ${{ github.event.inputs.build_type != 'release-aab' }}
-        run: gradle assembleDebug --no-daemon --stacktrace
-
-      - name: Upload Debug APK
-        if: ${{ github.event.inputs.build_type != 'release-aab' }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: PromptCard-native-debug-apk
-          path: android-native/app/build/outputs/apk/debug/*.apk
-
-      - name: Build Release AAB (Play Store)
-        if: ${{ github.event.inputs.build_type == 'release-aab' }}
+      - name: Prepare signing keystore (if configured in GitHub Secrets)
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          gradle bundleRelease --no-daemon --stacktrace
           if [ -n "$KEYSTORE_BASE64" ]; then
-            echo "$KEYSTORE_BASE64" | base64 -d > release-key.jks
-            AAB_PATH=$(ls app/build/outputs/bundle/release/*.aab | head -n 1)
-            jarsigner -verbose -sigalg SHA256withRSA -digestalg SHA-256 \
-              -keystore release-key.jks \
-              -storepass "$KEYSTORE_PASSWORD" \
-              -keypass "$KEY_PASSWORD" \
-              "$AAB_PATH" "$KEY_ALIAS"
-            rm -f release-key.jks
+            KEYSTORE_FILE="${RUNNER_TEMP}/release-key.jks"
+            echo "$KEYSTORE_BASE64" | base64 -d > "$KEYSTORE_FILE"
+            echo "RELEASE_KEYSTORE_PATH=$KEYSTORE_FILE" >> "$GITHUB_ENV"
+            echo "RELEASE_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+            echo "RELEASE_KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
+            echo "RELEASE_KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
+            echo "Signing keystore loaded — APK/AAB will be signed consistently."
+          else
+            echo "No keystore secret found — building with default runner debug/unsigned key."
           fi
+
+      - name: Build Debug APK
+        if: ${{ github.event.inputs.build_type == 'debug-apk' || github.event.inputs.build_type == '' }}
+        run: gradle assembleDebug --no-daemon --stacktrace
+
+      - name: Upload Debug APK
+        if: ${{ github.event.inputs.build_type == 'debug-apk' || github.event.inputs.build_type == '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: PromptCard-native-debug-apk
+          path: android-native/app/build/outputs/apk/debug/*.apk
+
+      - name: Build Release APK (signed test build)
+        if: ${{ github.event.inputs.build_type == 'release-apk' }}
+        run: gradle assembleRelease --no-daemon --stacktrace
+
+      - name: Upload Release APK
+        if: ${{ github.event.inputs.build_type == 'release-apk' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: PromptCard-native-release-apk
+          path: android-native/app/build/outputs/apk/release/*.apk
+
+      - name: Build Release AAB (Play Store)
+        if: ${{ github.event.inputs.build_type == 'release-aab' }}
+        run: gradle bundleRelease --no-daemon --stacktrace
 
       - name: Upload Release AAB
         if: ${{ github.event.inputs.build_type == 'release-aab' }}
@@ -92,3 +107,7 @@ jobs:
         with:
           name: PromptCard-native-playstore-aab
           path: android-native/app/build/outputs/bundle/release/*.aab
+
+      - name: Clean up temporary keystore
+        if: always()
+        run: rm -f "${RUNNER_TEMP}/release-key.jks"

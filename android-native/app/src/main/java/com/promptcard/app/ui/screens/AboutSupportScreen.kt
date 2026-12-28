@@ -152,58 +152,55 @@ fun AboutSupportScreen(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
                 color = extras.surfaceLowest,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f))
+                border = BorderStroke(1.dp, extras.cardBorder)
             ) {
                 Column(
                     modifier = Modifier.padding(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
                             imageVector = Icons.Outlined.FavoriteBorder,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(22.dp)
+                            modifier = Modifier.size(21.dp)
                         )
                         Spacer(Modifier.width(8.dp))
                         Text(
-                            text = "Support the Developer",
+                            text = "Support Prompt Card",
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                         )
                     }
                     Text(
-                        text = "Prompt Card is developed independently by ${LegalLinks.DEVELOPER_NAME}. " +
-                            "If it saves you time, you can leave a voluntary contribution to support ongoing updates and new card packs.",
-                        style = MaterialTheme.typography.bodySmall,
+                        text = "Built independently with no ads, no accounts, and no tracking. " +
+                            "If Prompt Card helps your workflow, you can send a quick thank-you to help fund future updates and new card packs.",
+                        style = MaterialTheme.typography.bodySmall.copy(lineHeight = 19.sp),
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(extras.surfaceLow)
-                            .padding(12.dp)
-                    ) {
-                        Text(
-                            text = "100% optional: All app features stay completely free. Contributions do not unlock paid features or subscriptions.",
-                            style = MaterialTheme.typography.labelSmall.copy(lineHeight = 17.sp),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
                     Button(
                         onClick = { openExternalUrl(context, LegalLinks.SUPPORT_URL, onNotify) },
-                        modifier = Modifier.fillMaxWidth()
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
                     ) {
-                        Icon(Icons.Outlined.OpenInNew, contentDescription = null, modifier = Modifier.size(17.dp))
+                        Icon(
+                            imageVector = Icons.Outlined.FavoriteBorder,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
                         Spacer(Modifier.width(8.dp))
-                        Text("Support on ${LegalLinks.SUPPORT_HANDLE}")
+                        Text(
+                            text = "Send a Thanks",
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                            maxLines = 1
+                        )
                     }
-                    OutlinedButton(
-                        onClick = { openExternalUrl(context, LegalLinks.SUPPORT_WEB_URL, onNotify) },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text("Open Support Web Page")
-                    }
+                    Text(
+                        text = "100% optional · Every feature stays free · ${LegalLinks.SUPPORT_HANDLE}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = extras.mutedText
+                    )
                 }
             }
         }
@@ -218,7 +215,7 @@ fun AboutSupportScreen(
             ) {
                 Column(
                     modifier = Modifier.padding(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
@@ -229,7 +226,7 @@ fun AboutSupportScreen(
                         )
                         Spacer(Modifier.width(8.dp))
                         Text(
-                            text = "Support & Contact",
+                            text = "Contact",
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                         )
                     }
@@ -240,15 +237,18 @@ fun AboutSupportScreen(
                     )
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Button(
                             onClick = { openMail(context, LegalLinks.CONTACT_EMAIL, onNotify) },
-                            modifier = Modifier.weight(1f)
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(46.dp)
                         ) {
-                            Icon(Icons.Outlined.Email, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Icon(Icons.Outlined.Email, contentDescription = null, modifier = Modifier.size(17.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("Email us")
+                            Text("Email us", maxLines = 1)
                         }
                         OutlinedButton(
                             onClick = {
@@ -256,11 +256,14 @@ fun AboutSupportScreen(
                                 cm.setPrimaryClip(ClipData.newPlainText("Support Email", LegalLinks.CONTACT_EMAIL))
                                 onNotify("Support email copied")
                             },
-                            modifier = Modifier.weight(1f)
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(46.dp)
                         ) {
-                            Icon(Icons.Outlined.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Icon(Icons.Outlined.ContentCopy, contentDescription = null, modifier = Modifier.size(17.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("Copy")
+                            Text("Copy", maxLines = 1)
                         }
                     }
                 }
