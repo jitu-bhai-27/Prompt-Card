@@ -188,7 +188,7 @@ export function BulkImportModal({
               Paste JSON (backup object with version 1, or plain array of cards)
             </span>
             <textarea
-              rows={5}
+              rows={11}
               value={rawJson}
               onChange={(e) => {
                 setRawJson(e.target.value);

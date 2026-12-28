@@ -28,22 +28,37 @@ https://www.apache.org/licenses/LICENSE-2.0
 Prompt Card
 
 === PLAY: Short description ===
-Save, organise and combine your AI prompts. Works offline.
+Save, organize, search & combine AI prompts offline. No ads, no account.
 
 === PLAY: Full description ===
-Prompt Card keeps your AI prompts in one tidy place.
+Prompt Card helps developers, writers, and creators keep their AI prompts neatly organized in one fast, offline library.
 
-- Create cards with a title, prompt and effect
-- Organise them in categories, sub-categories and collections
-- Search instantly with ranked offline full-text search
-- Select cards and combine their prompts into one
-- Copy or share combined prompts in one tap
-- Import and export JSON backups (all, selected, category or sub-category)
-- Download optional new card packs whenever you want
+Instead of losing useful prompts across chats, notes, or docs, save each prompt as a reusable card with a title, prompt text, and expected effect. Search instantly, organize everything cleanly, and combine multiple cards into a single ready-to-paste prompt in seconds.
 
-No account. No ads. Your cards stay on your device. Internet is needed only for pack updates.
+KEY FEATURES
+• Reusable Prompt Cards: Save prompts with a clear title, full prompt text, and optional effect note.
+• Structured Organization: Sort cards across Frontend and Backend categories, custom sub-categories, and personal collections.
+• Fast Offline Search: Find the right card instantly with ranked on-device full-text search across titles, prompts, and effects.
+• Combine Prompts in One Tap: Select multiple cards, preview or edit the merged prompt, and copy or share it immediately.
+• Flexible JSON Backup & Import: Export your full library, selected cards, or specific categories and sub-categories to a JSON file, and import packs anytime.
+• Optional Card Pack Updates: Check for and download new prompt packs whenever you want — never forced.
+• Clean & Adaptive Experience: Switch between grid and list views, light and dark themes, and work comfortably on phones and tablets.
+• Deleted Cards Recovery: Soft-deleted cards stay in the Deleted folder so you can restore mistakes anytime.
 
-Disclosure: Prompt Card was built with AI-assisted coding ("vibe coding") and reviewed, tested, and published by JKS DEVELOPER.
+PRIVATE & OFFLINE-FIRST
+• No account or sign-in required
+• No ads and no tracking
+• Your cards stay locally on your device
+• Internet is used only when you choose to check for or download optional card packs
+
+SUPPORT & CONTACT
+Developer: JKS DEVELOPER
+Support Email: contact.jksdeveloper@gmail.com
+Privacy Policy: https://jitu-bhai-27.github.io/Prompt-Card-Legal/privacy.html
+Terms of Use: https://jitu-bhai-27.github.io/Prompt-Card-Legal/terms.html
+
+AI-ASSISTED DEVELOPMENT DISCLOSURE
+Prompt Card was built using AI-assisted coding ("vibe coding") with AI development tools, and reviewed, tested, and published by JKS DEVELOPER. The app itself does not run any AI model or generate AI content — it is an offline utility for organizing, searching, and combining your own text prompts.
 
 === PLAY: App content answers ===
 Ads: No

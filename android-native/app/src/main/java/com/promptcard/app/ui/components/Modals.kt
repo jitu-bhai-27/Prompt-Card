@@ -1610,26 +1610,36 @@ fun BulkImportDialog(
                         Text(initialFileName?.let { "Loaded: $it (pick another)" } ?: "Choose .json file from device")
                     }
 
-                    OutlinedTextField(
-                        value = rawJson,
-                        onValueChange = { rawJson = it },
-                        label = { Text("Or paste JSON here") },
-                        placeholder = {
-                            Text(
-                                text = IMPORT_JSON_PLACEHOLDER,
-                                style = MaterialTheme.typography.bodySmall.copy(
-                                    fontFamily = FontFamily.Monospace,
-                                    fontSize = 11.sp,
-                                    lineHeight = 16.sp
-                                ),
-                                color = PromptTheme.extras.mutedText.copy(alpha = 0.75f)
-                            )
-                        },
-                        textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
-                        minLines = 8,
-                        maxLines = 12,
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(
+                            text = "Or paste JSON here",
+                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        OutlinedTextField(
+                            value = rawJson,
+                            onValueChange = { rawJson = it },
+                            placeholder = {
+                                Text(
+                                    text = IMPORT_JSON_PLACEHOLDER,
+                                    style = MaterialTheme.typography.bodySmall.copy(
+                                        fontFamily = FontFamily.Monospace,
+                                        fontSize = 11.sp,
+                                        lineHeight = 16.sp
+                                    ),
+                                    color = PromptTheme.extras.mutedText.copy(alpha = 0.8f)
+                                )
+                            },
+                            textStyle = MaterialTheme.typography.bodySmall.copy(
+                                fontFamily = FontFamily.Monospace,
+                                fontSize = 12.sp,
+                                lineHeight = 17.sp
+                            ),
+                            minLines = 12,
+                            maxLines = 16,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
 
                     if (preview != null) {
                         val hasError = preview.error != null

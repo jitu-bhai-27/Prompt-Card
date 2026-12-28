@@ -5,21 +5,11 @@
     {
       "id": "base-v1.0.0",
       "version": "1.0.0",
-      "title": "Starter Prompt Pack",
+      "title": "Prompt Card Default Library",
       "releasedAt": "2026-12-28",
-      "notes": "Initial offline library bundled with the app. Replace public/packs/base-pack.json with your full 1,000+ prompt card export before building for Play Store.",
-      "cardCount": 9,
+      "notes": "Default offline library bundled with Prompt Card: 20 categories, 77 sub-categories, and 535 prompt cards.",
+      "cardCount": 535,
       "packUrl": "./base-pack.json",
-      "bundled": true
-    },
-    {
-      "id": "expansion-v1.1.0",
-      "version": "1.1.0",
-      "title": "Tablet & Offline Engineering Pack",
-      "releasedAt": "2026-12-28",
-      "notes": "Optional bonus prompts for responsive tablet layouts, offline caching, and accessible dialogs. Replace with your next +500 card JSON release anytime.",
-      "cardCount": 3,
-      "packUrl": "./pack-v1.1.json",
       "bundled": true
     }
   ]

@@ -73,7 +73,7 @@ class PromptRepository(
                         InstalledReleaseEntity(
                             id = result.packId ?: "base-v1.0.0",
                             version = result.packVersion ?: "1.0.0",
-                            title = result.packTitle ?: "Starter Prompt Pack",
+                            title = result.packTitle ?: "Prompt Card Default Library",
                             importedAt = Instant.now().toString(),
                             addedCount = result.added,
                             skippedCount = result.skipped,

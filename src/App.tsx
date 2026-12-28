@@ -450,7 +450,7 @@ export default function App() {
               const rec: InstalledReleaseRecord = {
                 id: merged.packId || 'base-v1.0.0',
                 version: merged.packVersion || '1.0.0',
-                title: merged.packTitle || 'Starter Prompt Pack',
+                title: merged.packTitle || 'Prompt Card Default Library',
                 importedAt: new Date().toISOString(),
                 addedCount: merged.added,
                 skippedCount: merged.skipped,
