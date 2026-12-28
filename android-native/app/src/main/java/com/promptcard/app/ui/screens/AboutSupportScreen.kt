@@ -70,8 +70,8 @@ import com.promptcard.app.ui.theme.PromptTheme
 private object LegalLinks {
     const val DEVELOPER_NAME = "JKS DEVELOPER"
     const val CONTACT_EMAIL = "contact.jksdeveloper@gmail.com"
-    const val SUPPORT_HANDLE = "justathanks/@jksdeveloper"
-    const val SUPPORT_URL = "https://justathanks.com/@jksdeveloper"
+    const val SUPPORT_HANDLE = "justathanks.com/jksdeveloper"
+    const val SUPPORT_URL = "https://justathanks.com/jksdeveloper"
     const val SITE_BASE_URL = "https://jitu-bhai-27.github.io/Prompt-Card-Legal"
     const val HOME_URL = "$SITE_BASE_URL/index.html"
     const val PRIVACY_URL = "$SITE_BASE_URL/privacy.html"

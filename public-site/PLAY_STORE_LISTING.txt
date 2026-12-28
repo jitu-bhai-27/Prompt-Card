@@ -3,14 +3,14 @@ Home Page       -> https://jitu-bhai-27.github.io/Prompt-Card-Legal/index.html
 Support Page    -> https://jitu-bhai-27.github.io/Prompt-Card-Legal/support.html
 Privacy Policy  -> https://jitu-bhai-27.github.io/Prompt-Card-Legal/privacy.html
 Terms of Use    -> https://jitu-bhai-27.github.io/Prompt-Card-Legal/terms.html
-Support Link    -> https://justathanks.com/@jksdeveloper
+Support Link    -> https://justathanks.com/jksdeveloper
 
 === APP: About & Support ===
 Prompt Card
 Version 1.0.0
 Developer: JKS DEVELOPER
 Support Email: contact.jksdeveloper@gmail.com
-Support Page: justathanks/@jksdeveloper
+Support Page: https://justathanks.com/jksdeveloper
 Privacy Policy -> https://jitu-bhai-27.github.io/Prompt-Card-Legal/privacy.html
 Terms of Use   -> https://jitu-bhai-27.github.io/Prompt-Card-Legal/terms.html
 
