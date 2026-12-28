@@ -34,6 +34,16 @@
 
 * {
   box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+a,
+button,
+.btn,
+.nav a {
+  -webkit-tap-highlight-color: transparent;
+  transition: none;
+  outline-offset: 2px;
 }
 
 html, body {
@@ -88,23 +98,29 @@ a:hover {
   text-decoration: none;
 }
 
-.brand-mark {
-  width: 30px;
-  height: 30px;
+.brand-logo {
+  width: 32px;
+  height: 32px;
   border-radius: 8px;
-  background: var(--primary);
-  color: #ffffff;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 800;
-  font-size: 0.9rem;
+  object-fit: cover;
+  display: block;
+  flex-shrink: 0;
 }
 
-@media (prefers-color-scheme: dark) {
-  .brand-mark {
-    color: #1d00a5;
-  }
+.hero-brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.hero-logo {
+  width: 52px;
+  height: 52px;
+  border-radius: 13px;
+  object-fit: cover;
+  border: 1px solid var(--border);
+  flex-shrink: 0;
 }
 
 .nav {

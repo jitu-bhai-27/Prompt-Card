@@ -1,16 +1,17 @@
-# Prompt Cards — Public Website (Separate GitHub Pages Repo)
+# Prompt Card — Public Website (Separate GitHub Pages Repo)
 
 This folder is completely separate from your personal `Prompt-Card` web app.
 None of these files are deployed to your personal site.
 
 ## How to publish on a NEW GitHub Pages site (3 steps)
 1. Create a new **public** GitHub repository (for example: `Prompt-Card-Legal`).
-2. Upload these 5 files directly to the root of that repo's `main` branch:
+2. Upload these 6 files directly to the root of that repo's `main` branch:
    - `index.html`
    - `support.html`
    - `privacy.html`
    - `terms.html`
    - `style.css`
+   - `logo.png`
 3. Open the new repo's **Settings → Pages → Build and deployment**:
    - Source: **Deploy from a branch**
    - Branch: **`main`** / **`/ (root)`** → **Save**.

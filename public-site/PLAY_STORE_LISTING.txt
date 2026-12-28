@@ -1,22 +1,21 @@
-=== STANDALONE PUBLIC WEBSITE URLS (new GitHub repo: Prompt-Card-Legal) ===
+=== STANDALONE PUBLIC WEBSITE URLS (GitHub repo: Prompt-Card-Legal) ===
 Home Page       -> https://jitu-bhai-27.github.io/Prompt-Card-Legal/index.html
 Support Page    -> https://jitu-bhai-27.github.io/Prompt-Card-Legal/support.html
 Privacy Policy  -> https://jitu-bhai-27.github.io/Prompt-Card-Legal/privacy.html
 Terms of Use    -> https://jitu-bhai-27.github.io/Prompt-Card-Legal/terms.html
 Support Link    -> https://justathanks.com/@jksdeveloper
 
-Note: If you choose a different repository name instead of `Prompt-Card-Legal`,
-replace `Prompt-Card-Legal` in the URLs above AND in `SITE_BASE_URL` inside:
-android-native/app/src/main/java/com/promptcard/app/ui/screens/AboutSupportScreen.kt
-
 === APP: About & Support ===
-Prompt Cards
+Prompt Card
 Version 1.0.0
 Developer: JKS DEVELOPER
 Support Email: contact.jksdeveloper@gmail.com
 Support Page: justathanks/@jksdeveloper
 Privacy Policy -> https://jitu-bhai-27.github.io/Prompt-Card-Legal/privacy.html
 Terms of Use   -> https://jitu-bhai-27.github.io/Prompt-Card-Legal/terms.html
+
+=== APP: AI-Assisted Development Disclosure ===
+Prompt Card was built using AI-assisted coding ("vibe coding") with AI development tools, and reviewed, tested, and published by JKS DEVELOPER. The app itself does not run any AI model or generate AI content — it is an offline utility to organise, search, and combine your own text prompts.
 
 === APP: short privacy note ===
 Your cards stay on your device. No account, no ads, no tracking. Internet is used only to get card packs.
@@ -26,13 +25,13 @@ This app uses AndroidX (including Jetpack Compose and Room), Kotlin, kotlinx.cor
 https://www.apache.org/licenses/LICENSE-2.0
 
 === PLAY: App name ===
-Prompt Cards
+Prompt Card
 
 === PLAY: Short description ===
 Save, organise and combine your AI prompts. Works offline.
 
 === PLAY: Full description ===
-Prompt Cards keeps your AI prompts in one tidy place.
+Prompt Card keeps your AI prompts in one tidy place.
 
 - Create cards with a title, prompt and effect
 - Organise them in categories, sub-categories and collections
@@ -43,6 +42,8 @@ Prompt Cards keeps your AI prompts in one tidy place.
 - Download optional new card packs whenever you want
 
 No account. No ads. Your cards stay on your device. Internet is needed only for pack updates.
+
+Disclosure: Prompt Card was built with AI-assisted coding ("vibe coding") and reviewed, tested, and published by JKS DEVELOPER.
 
 === PLAY: App content answers ===
 Ads: No

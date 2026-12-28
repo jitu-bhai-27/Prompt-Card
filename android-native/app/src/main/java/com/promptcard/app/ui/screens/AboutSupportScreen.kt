@@ -111,7 +111,7 @@ fun AboutSupportScreen(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Image(
                             painter = painterResource(id = R.drawable.app_logo),
-                            contentDescription = "Prompt Cards logo",
+                            contentDescription = "Prompt Card logo",
                             contentScale = ContentScale.Crop,
                             modifier = Modifier
                                 .size(54.dp)
@@ -120,7 +120,7 @@ fun AboutSupportScreen(
                         Spacer(Modifier.width(14.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Prompt Cards",
+                                text = "Prompt Card",
                                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
                             )
                             Text(
@@ -172,7 +172,7 @@ fun AboutSupportScreen(
                         )
                     }
                     Text(
-                        text = "Prompt Cards is developed independently by ${LegalLinks.DEVELOPER_NAME}. " +
+                        text = "Prompt Card is developed independently by ${LegalLinks.DEVELOPER_NAME}. " +
                             "If it saves you time, you can leave a voluntary contribution to support ongoing updates and new card packs.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -263,6 +263,46 @@ fun AboutSupportScreen(
                             Text("Copy")
                         }
                     }
+                }
+            }
+        }
+
+        // AI-Assisted Development Disclosure Card
+        item {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                color = extras.surfaceLowest,
+                border = BorderStroke(1.dp, extras.cardBorder)
+            ) {
+                Column(
+                    modifier = Modifier.padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = "AI-Assisted Development Disclosure",
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(extras.surfaceLow)
+                            .padding(12.dp)
+                    ) {
+                        Text(
+                            text = "This app (Prompt Card) was built using AI-assisted coding (\"vibe coding\") with AI development tools, " +
+                                "and reviewed, tested, and published by ${LegalLinks.DEVELOPER_NAME}.",
+                            style = MaterialTheme.typography.bodySmall.copy(lineHeight = 18.sp),
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                    Text(
+                        text = "Prompt Card does not run any AI model or generate AI content inside the app. " +
+                            "It is an offline tool to store, organise, and combine your own text prompts.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
         }
@@ -507,6 +547,7 @@ private fun LegalDocumentDialog(
 
 private fun privacySections(): List<Pair<String, String>> = listOf(
     "Summary" to "We do not collect, sell, or share your personal data. The app has no accounts, ads, analytics, or tracking.",
+    "AI-Assisted Development Disclosure" to "Prompt Card was built using AI-assisted coding (\"vibe coding\") with AI development tools, and reviewed, tested, and published by ${LegalLinks.DEVELOPER_NAME}. The app does not run any embedded AI model or send your cards to any AI server.",
     "Data on your device" to "Cards, categories, collections, and settings you create are stored on your device. We cannot see them. If Android backup is enabled, Android may include app data in your Google account backup, under Google's privacy policy.",
     "Internet use" to "The app connects to the internet only to check for or download card packs that you request. They are hosted on GitHub Pages. Like any web host, GitHub may log technical data such as your IP address and device or browser information under the GitHub Privacy Statement. Your cards are not uploaded.",
     "Permissions" to "The app uses the Internet permission only. Import and export use the Android file picker, so no storage permission is needed.",
@@ -521,10 +562,11 @@ private fun privacySections(): List<Pair<String, String>> = listOf(
 )
 
 private fun termsSections(): List<Pair<String, String>> = listOf(
-    "Acceptance" to "By using Prompt Cards you agree to these terms. If you do not agree, please do not use the app.",
+    "Acceptance" to "By using Prompt Card you agree to these terms. If you do not agree, please do not use the app.",
+    "AI-Assisted Development Disclosure" to "In accordance with transparency standards and applicable guidelines (including Indian regulations regarding AI-generated content and software disclosures), Prompt Card was built using AI-assisted coding (\"vibe coding\") via AI development tools, and reviewed, configured, and published by ${LegalLinks.DEVELOPER_NAME}.",
     "Licence" to "You may use the app on your devices for personal or work purposes. You may not sell or redistribute the app itself without permission. Open-source components keep their own licences.",
     "Your content" to "Cards you create remain yours. You are responsible for what you write, import, and share.",
-    "Card packs" to "Downloading a pack is optional. Packs are provided for general help and may contain mistakes.",
+    "Card packs" to "Downloading a pack is optional. Packs are provided for general help and may contain mistakes. Some bundled or downloadable prompt card text may also have been drafted or refined with AI assistance.",
     "AI output" to "The app only stores and combines text. It does not run AI. Check any result from an AI tool before relying on it.",
     "Backups" to "Data is kept on your device. You are responsible for backing it up.",
     "Voluntary support" to "Any financial contribution made through our Support page (${LegalLinks.SUPPORT_HANDLE}) is completely voluntary. Contributions do not unlock additional app features or create a subscription; all core features remain available without payment.",
@@ -548,7 +590,7 @@ private fun openMail(context: Context, email: String, onNotify: (String) -> Unit
     try {
         val intent = Intent(Intent.ACTION_SENDTO).apply {
             data = Uri.parse("mailto:$email")
-            putExtra(Intent.EXTRA_SUBJECT, "Prompt Cards v1.0.0 — Support")
+            putExtra(Intent.EXTRA_SUBJECT, "Prompt Card v1.0.0 — Support")
         }
         context.startActivity(intent)
     } catch (_: Exception) {
